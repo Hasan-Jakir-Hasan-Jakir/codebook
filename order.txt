@@ -8,3 +8,5 @@ mosAlgo.cpp 2
 BIT2.cpp 2
 SegmentTree2.cpp 2
 DisjointSparseTable.cpp 2
+Matrix.cpp 2
+Polynomial.cpp 2
