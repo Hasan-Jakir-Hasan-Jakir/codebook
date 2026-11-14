@@ -1,0 +1,8 @@
+setUp.txt
+template.cpp
+primes.cpp 2
+BIT.cpp 2
+segmentTree.cpp 2
+LazyPropagation.cpp 2
+mosAlgo.cpp 2
+BIT2D.cpp 2
