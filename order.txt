@@ -5,4 +5,5 @@ BIT.cpp 2
 segmentTree.cpp 2
 LazyPropagation.cpp 2
 mosAlgo.cpp 2
-BIT2D.cpp 2
+BIT2.cpp 2
+SegmentTree2.cpp
