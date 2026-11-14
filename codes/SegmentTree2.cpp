@@ -3,7 +3,7 @@ struct Seg2
     int R, C;
     vector<vector<i64>> tree;
 
-    Seg2(vector<vector<int>> const& grid)
+    Seg2(vector<string> const& grid)
     // grid[0][0] exists
     {
         R = grid.size(), C = grid[0].size();
@@ -15,7 +15,7 @@ struct Seg2
     #define RC (i + ((r-l)&~1))
     #define MD ((l+r)>>1)
     
-    void build2(int i, int l, int r, vector<vector<int>> const& grid)
+    void build2(int i, int l, int r, vector<string> const& grid)
     {
         if(l+1 == r)
         {
@@ -30,11 +30,11 @@ struct Seg2
             tree[i][j] = tree[LC][j] + tree[RC][j];
     }
 
-    void build(int t, int i, int l, int r, int j, vector<vector<int>> const& grid)
+    void build(int t, int i, int l, int r, int j, vector<string> const& grid)
     {
         if(l+1 == r)
         {
-            tree[t][i] = grid[j][l];
+            tree[t][i] = grid[j][l] == '*';
             return;
         }
 
@@ -53,34 +53,34 @@ struct Seg2
             pull2(t, tl, tr, RC, MD, r, j);
     }
 
-    void upd2(int i, int l, int r, int x, int y, int v)
+    void upd2(int i, int l, int r, int x, int y)
     {
         if(l+1 == r)
         {
-            upd(i, 0, 0, C, y, v);
+            upd(i, 0, 0, C, y);
             return;
         }
 
         if(x < MD)
-            upd2(LC, l, MD, x, y, v);
+            upd2(LC, l, MD, x, y);
         else
-            upd2(RC, MD, r, x, y, v);
+            upd2(RC, MD, r, x, y);
 
         pull2(i, LC, RC, 0, 0, C, y);
     }
 
-    void upd(int t, int i, int l, int r, int y, int v)
+    void upd(int t, int i, int l, int r, int y)
     {
         if(l+1 == r)
         {
-            tree[t][i] = v;
+            tree[t][i] ^= 1;
             return;
         }
 
         if(y < MD)
-            upd(t, LC, l, MD, y, v);
+            upd(t, LC, l, MD, y);
         else
-            upd(t, RC, MD, r, y, v);
+            upd(t, RC, MD, r, y);
         
         tree[t][i] = tree[t][LC] + tree[t][RC];
     }
@@ -103,9 +103,9 @@ struct Seg2
     #undef RC
     #undef MD
 
-    void upd(int x, int y, int v)
+    void upd(int x, int y)
     {
-        upd2(0, 0, R, x, y, v);
+        upd2(0, 0, R, x, y);
     }
 
     i64 ask(int r1, int c1, int r2, int c2) const 

@@ -6,4 +6,5 @@ segmentTree.cpp 2
 LazyPropagation.cpp 2
 mosAlgo.cpp 2
 BIT2.cpp 2
-SegmentTree2.cpp
+SegmentTree2.cpp 2
+DisjointSparseTable.cpp 2
