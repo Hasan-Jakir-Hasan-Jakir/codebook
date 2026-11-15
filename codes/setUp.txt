@@ -1,22 +1,15 @@
-012345678901234567890123456789012345678901234567890123456
-#open a .vscode folder in the current folder and make 
-tasks.json with the following content until #
-{ "version":"2.0.0", 
-  "tasks":[ { 
-    "label":"c++ build and Run", "type":"shell", 
-    "command":"g++",
-    "args":[ "-g", "-std=c++20", "-O2", "${file}", "-o",
-      "${fileBasenameNoExtension}.out", "&&", "timeout", 
-      "-v", "1s", "./${fileBasenameNoExtension}.out"
-      ,"<./input.txt>./output.txt" ],
-    "presentation":{ "reveal":"always", "clear":true }, 
-    "group":{ "kind":"build", "isDefault":true }, 
-    "problemMatcher":[] }]}
-#In VS Code, press Ctrl+Shift+P, select Preferences:Open 
-Keyboard Shortcuts (JSON), then add the following content
-until #, in the file that opened.
-[{"key":"ctrl+shift+x", 
-  "command":"workbench.action.tasks.build" } ]
-#If the opened file was not empty, make sure everything 
-is inside [] and there is no more than one pair of it.
-#all files and folders' names must not have any spaces
+#open a .vscode folder and make tasks.json until #
+{"version": "2.0.0", "tasks": [{
+  "label": "c++ build and Run", "type": "shell",
+  "command": "g++",
+  "args": ["-g", "-std=c++20", "-O2", "${file}", "-o",
+    "${fileBasenameNoExtension}.out", "&&", "timeout",
+    "-v", "1s", "./${fileBasenameNoExtension}.out",
+    "<./input.txt>./output.txt"],
+  "presentation": {"reveal": "always", "clear": true},
+  "group": {"kind": "build", "isDefault": true},
+  "problemMatcher": []}]}
+#Ctrl+Shift+P -> Keyboard Shortcuts (JSON) until #
+[{"key": "ctrl+shift+x",
+  "command": "workbench.action.tasks.build"}]
+#Keep all in one [] pair; no spaces in any path names.
