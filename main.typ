@@ -13,7 +13,7 @@
 
 // Page geometry for dense 3-column A4 Landscape (297mm x 210mm)
 #let margin_x = 8mm
-#let margin_top = 12mm
+#let margin_top = 8.5mm
 #let margin_bottom = 8mm
 #let col_gutter = 4mm 
 #let col_width = (297mm - 2 * margin_x - 2 * col_gutter) / 3 
@@ -24,32 +24,25 @@
   flipped: true,
   columns: 3,
   margin: (top: margin_top, bottom: margin_bottom, x: margin_x),
-  header-ascent: 4mm,
+  header-ascent: 1.5mm,
   header: context {
-    set text(font: serif_fonts, size: 9pt, fill: black)
+    set text(font: serif_fonts, size: 8.5pt, fill: white)
     let page_num = counter(page).display("1")
-    
-    // Dynamically fetch all algorithm names appearing on the current page
-    let headings = query(heading.where(level: 1))
-      .filter(h => h.location().page() == here().page())
-      .map(h => h.body)
-      
-    let center_text = if headings.len() > 0 {
-      headings.join("  ")
-    } else {
-      []
-    }
-    
+
     stack(
-      spacing: 1.5mm,
-      grid(
-        columns: (1fr, 2fr, 1fr),
-        align: (left, center, right),
-        text(weight: "bold", team_name),
-        text(weight: "bold", center_text),
-        text(weight: "bold", page_num),
+      spacing: 1pt,
+      block(
+        width: 100%,
+        fill: black,
+        inset: (x: 3pt, y: 2pt),
+        grid(
+          columns: (1fr, auto),
+          align: (left + horizon, right + horizon),
+          text(weight: "bold", team_name),
+          text(weight: "bold", page_num),
+        ),
       ),
-      line(length: 100%, stroke: 0.5pt + luma(100)),
+      line(length: 100%, stroke: 0.5pt + black),
     )
   },
   background: {
@@ -89,52 +82,80 @@
 // GAP INCREASED HERE: 0.55em provides better readability over 0.35em
 #set par(leading: 0.55em, justify: false) 
 
-// 3. KACTL-style Headings (Filename left, line count right, green stroke)
-#set heading(numbering: none)
-#show heading.where(level: 1): it => block(
-  width: 100%,
-  stroke: (bottom: 0.5pt + rgb("007a33")), // Greenish underline
-  inset: (bottom: 2pt),
-  above: 8pt,
-  below: 4pt,
-  grid(
-    columns: (1fr, auto),
-    align: (left, bottom + right),
-    text(font: serif_fonts, fill: black, weight: "bold", size: 9.5pt, it.body),
-    // Typst can't natively hash files yet, so we mock the hash/line count visual
-    text(font: mono_fonts, fill: rgb("007a33"), size: 6pt, "d41d8c, auto lines") 
-  )
-)
+// 3. Read order.txt & compute line counts / resolved dependency IDs
+#let make_title(filename) = {
+  filename.split("/").last()
+}
 
-// 4. Pure white code blocks (Zebra striping removed, line wrap enabled)
+#let parse_entries() = {
+  let raw_list = ()
+  let id_map = (:)
+  for raw_line in read("order.txt").split("\n") {
+    let line = raw_line.trim()
+    if line == "" or line.starts-with("//") or line.starts-with("#") { continue }
+    let parts = line.split(regex("[\\s,]+")).filter(p => p != "")
+    let file = parts.first()
+    let raw_deps = parts.slice(1)
+    let target = if file.contains(".") { file } else { file + ".cpp" }
+    let clean_title = make_title(target)
+    let stem = clean_title.split(".").first()
+    let idx = raw_list.len() + 1
+    let id = if idx < 10 { "0" + str(idx) } else { str(idx) }
+    let code_text = read("codes/" + target).trim(at: end)
+    let line_cnt = if code_text == "" { 0 } else { code_text.split("\n").len() }
+    id_map.insert(target, id)
+    id_map.insert(clean_title, id)
+    id_map.insert(stem, id)
+    id_map.insert(file, id)
+    id_map.insert(str(idx), id)
+    raw_list.push((
+      id: id,
+      target: target,
+      clean_title: clean_title,
+      raw_deps: raw_deps,
+      code: code_text,
+      lines: line_cnt,
+    ))
+  }
+  raw_list.map(e => {
+    let deps = e.raw_deps.map(d => id_map.at(d, default: id_map.at(d + ".cpp", default: d)))
+    (..e, deps: deps)
+  })
+}
+
+#let entries = parse_entries()
+
+// 4. KACTL-style Headings (Filename left, line count right, black pill)
+#set heading(numbering: none)
+#show heading.where(level: 1): it => context {
+  let idx = query(heading.where(level: 1).before(it.location(), inclusive: false)).len()
+  let lc = if idx < entries.len() { str(entries.at(idx).lines) + " lines" } else { "" }
+  block(
+    width: 100%,
+    fill: black,
+    inset: (x: 3pt, y: 2pt),
+    above: 3pt,
+    below: 2pt,
+    sticky: true,
+    grid(
+      columns: (1fr, auto),
+      align: (left + horizon, right + horizon),
+      text(font: serif_fonts, fill: white, weight: "bold", size: 9pt, it.body),
+      text(font: mono_fonts, fill: white, size: 6pt, lc),
+    ),
+  )
+}
+
+// 5. Pure white code blocks (Zebra striping removed, line wrap enabled)
 #show raw.where(block: true): it => block(
   width: 100%,
-  above: 2pt,
-  below: 2pt,
+  above: 1.5pt,
+  below: 1.5pt,
   {
     // LINE WRAP FIX: Injects a zero-width space to force Typst to wrap long overflowing lines
     show regex("\S"): i => sym.zws + i
     it
   }
-)
-
-// 5. Read order.txt (No title mangling, preserve .h/.cpp extensions)
-#let make_title(filename) = {
-  filename.split("/").last()
-}
-
-#let entries = (
-  read("order.txt")
-    .split("\n")
-    .map(line => line.trim())
-    .filter(line => line != "" and not line.starts-with("//") and not line.starts-with("#"))
-    .map(line => {
-      let parts = line.split(regex("[\\s,]+")).filter(p => p != "")
-      let file = parts.first()
-      let deps = parts.slice(1)
-      let target = if file.contains(".") { file } else { file + ".cpp" }
-      (file: file, target: target, clean_title: make_title(target), deps: deps)
-    })
 )
 
 // 6. Compact 2-Column Table of Contents
@@ -151,7 +172,7 @@
     }
     let line_item = box(
       width: 100%,
-      [#entry.clean_title #box(width: 1fr, repeat[.]) #page_num],
+      [#(entry.id + ". " + entry.clean_title) #box(width: 1fr, repeat[.]) #page_num],
     )
     if i < headings.len() {
       items.push(link(headings.at(i).location(), line_item))
@@ -173,12 +194,15 @@
 }
 
 // 7. Auto-generate code sections
-#for entry in entries {
-  let title = if entry.deps.len() > 0 {
-    [#entry.clean_title \[#entry.deps.join(", ")\]]
-  } else {
-    [#entry.clean_title]
+#{
+  for entry in entries {
+    let base_title = entry.id + ". " + entry.clean_title
+    let title = if entry.deps.len() > 0 {
+      [#base_title \[#entry.deps.join(", ")\]]
+    } else {
+      [#base_title]
+    }
+    heading(level: 1, title)
+    raw(entry.code, lang: "cpp", block: true)
   }
-  heading(level: 1, title)
-  raw(read("codes/" + entry.target).trim(at: end), lang: "cpp", block: true)
 }

@@ -1,3 +1,5 @@
+// Odd-only bitset sieve: fills 0-idx primes in [2..N]
+// TS:NloglogN, N; req: N >= 2, single call
 constexpr int N = 1e6;
 vector<int> primes;
 

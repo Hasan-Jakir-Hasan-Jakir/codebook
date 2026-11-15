@@ -1,3 +1,5 @@
+// Mo's Algo: offline range queries (sum cnt[x]^2 * x)
+// TS:(N+Q)sqrtN, max(v)+Q; req: 0-idx [lo, hi), v>=0
 using i3 = array<int, 3>;
 
 i64 push(i64 x, vector<int> &cnt) {
@@ -6,7 +8,8 @@ i64 push(i64 x, vector<int> &cnt) {
 i64 pop(i64 x, vector<int> &cnt) {
   return -(2 * --cnt[x] + 1) * x; }
 
-// query: {L, R+1, idx(0)}, O(n sqrt(n))
+// Answer queries {lo, hi, id} on [lo, hi); sorts q
+// TS:(N+Q)sqrtN, max(v)+Q; req: N>=1, 0<=lo<=hi<=N
 vector<i64> mosAlgo(vector<i3> &query,
                     vector<int> const &v) {
   const int B = max(1, int(sqrt(size(v))));

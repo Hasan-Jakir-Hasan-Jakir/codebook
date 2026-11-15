@@ -1,8 +1,21 @@
+# General
 setUp.txt
 template.cpp
-primes.cpp 2
-modPow.cpp 2
-Polynomial.cpp 2
-mosAlgo.cpp 2
-Matrix.cpp 2
-dataStructures.cpp 2
+
+# Math
+primes.cpp        template
+modPow.cpp        template
+Polynomial.cpp    template
+matMul.cpp        template
+matDet.cpp        template, modPow
+matInv.cpp        template, modPow
+solveLinear.cpp   template, matInv
+
+# Data Structures
+mosAlgo.cpp       template
+BIT.cpp           template
+BIT2.cpp          template
+DST.cpp           template
+Lazy.cpp          template
+Seg.cpp           template
+Seg2.cpp          template
