@@ -1,0 +1,18 @@
+Language: Cpp
+BasedOnStyle: LLVM
+IndentWidth: 1
+UseTab: Never
+# Limits column width so clang-format wraps code syntactically 
+# before Typst forces a hard wrap in the narrow columns.
+ColumnLimit: 55 
+BreakBeforeBraces: Attach
+AllowShortIfStatementsOnASingleLine: true
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortFunctionsOnASingleLine: All
+AllowShortLambdasOnASingleLine: All
+# Removes all blank lines inside functions to maximize vertical space
+MaxEmptyLinesToKeep: 0 
+# KeepEmptyLinesAtTheEOF: false
+SpaceBeforeParens: ControlStatements
+SpaceInEmptyBlock: false
