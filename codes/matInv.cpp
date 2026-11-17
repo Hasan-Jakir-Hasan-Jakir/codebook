@@ -1,5 +1,3 @@
-int modPow(i64 b,i64 e);
-
 vvi matInv(vvi v){
   int n=size(v);
   vvi ans(n,vi(n,0));

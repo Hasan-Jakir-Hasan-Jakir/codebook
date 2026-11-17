@@ -1,4 +1,3 @@
-constexpr int N=1e6;
 vi primes;
 
 void getPrimes(){

@@ -1,5 +1,3 @@
-vvi matInv(vvi v);
-
 vi matMulVec(vvi const&m,vi const&v){
   vi ans(size(m),0);
   for(int i=0;i<size(m);++i){

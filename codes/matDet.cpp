@@ -1,5 +1,3 @@
-int modPow(i64 b,i64 e);
-
 i64 matDet(vvi v){
   int n=size(v);
   for(auto&w:v)

@@ -1,5 +1,3 @@
-constexpr int MOD=1e9+7;
-
 int modPow(i64 b,i64 e){
   int a=1;
   for(b%=MOD;e;e>>=1){
