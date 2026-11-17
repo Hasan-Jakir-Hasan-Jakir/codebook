@@ -1,5 +1,5 @@
 struct Seg{
-  int n;v64 tree;
+  int n; v64 tree;
 
   void build(int i,int l,int r,auto const&v){
     if(l+1==r){tree[i]=v[l];return;}

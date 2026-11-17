@@ -1,12 +1,12 @@
 struct Seg2{
-  int R,C;vv64 tree;
+  int R,C; vv64 tree;
 
   void build2(int i,int l,int r,auto const&g){
     if(l+1==r)return build(i,0,0,C,l,g);
     int m=(l+r)>>1,rc=i+((r-l)&~1);
     build2(i+1,l,m,g);
     build2(rc,m,r,g);
-    for(int j=0;j<2*C-1;++j)
+    for(int j=0; j<2*C-1; ++j)
       tree[i][j]=tree[i+1][j]+tree[rc][j];}
 
   void build(int t,int i,int l,int r,int j,

@@ -10,7 +10,7 @@
 )
 
 // Standard KACTL serif font for headers/titles
-#let serif_fonts = ("Linux Libertine", "Times New Roman", "Serif")
+#let serif_fonts = ("Linux Libertine O", "Times New Roman")
 
 // Page geometry for dense 4-column A4 Landscape (297mm x 210mm)
 #let margin_x = 4.5mm

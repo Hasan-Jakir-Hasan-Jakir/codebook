@@ -1,5 +1,5 @@
 struct Lazy{
-  int n;va64_2 tree;
+  int n; va64_2 tree;
 
   void build(int i,int l,int r,auto const&v){
     if(l+1==r){tree[i]={v[l],0};return;}
