@@ -19,3 +19,4 @@ DST.cpp           template
 Lazy.cpp          template
 Seg.cpp           template
 Seg2.cpp          template
+bezot.cpp         template

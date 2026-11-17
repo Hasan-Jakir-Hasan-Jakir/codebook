@@ -1,5 +1,8 @@
 {
+  "editor.wordWrap": "wordWrapColumn",
+  "editor.wordWrapColumn": 48,
+  "editor.rulers": [48],
+  "editor.wrappingIndent": "none",
   "editor.tabSize": 2,
-  "editor.insertSpaces": true,
-  "editor.detectIndentation": false
+  "editor.fontLigatures": false
 }
