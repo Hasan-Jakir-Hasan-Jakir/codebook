@@ -1,6 +1,6 @@
-i64 push(i64 x,vi&cnt){return (2*++cnt[x]-1)*x;}
+i64 push(i64 x,vi&cnt){return(2*++cnt[x]-1)*x;}
 
-i64 pop(i64 x,vi&cnt){return -(2*--cnt[x]+1)*x;}
+i64 pop(i64 x,vi&cnt){return-(2*--cnt[x]+1)*x;}
 
 v64 mosAlgo(vai3&query,vi const&v){
   const int B=max(1.0,sqrt(size(v)));

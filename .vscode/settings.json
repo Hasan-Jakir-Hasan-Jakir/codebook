@@ -4,5 +4,6 @@
   "editor.rulers": [48],
   "editor.wrappingIndent": "none",
   "editor.tabSize": 2,
-  "editor.fontLigatures": false
+  "editor.fontLigatures": false,
+  "antigravity.enableInlineDiff": false
 }

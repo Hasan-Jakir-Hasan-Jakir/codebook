@@ -12,7 +12,7 @@ struct BIT2{
     r=grid.size()+1,c=grid[0].size()+1;
     tree.assign(r,v64(c,0));
     for(int i=1; i<r; ++i)
-      f or(int j=1; j<c; ++j){
+      for(int j=1; j<c; ++j){
         tree[i][j]+=grid[i-1][j-1];
         int p=j+(j&-j);
         if(p<c)tree[i][p]+=tree[i][j];}
