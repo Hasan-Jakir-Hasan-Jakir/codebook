@@ -3,8 +3,7 @@ vvi matInv(vvi v){
   vvi ans(n,vi(n,0));
   for(int i=0; i<n; ++i)ans[i][i]=1;
   for(auto&w:v)
-    for(int&i:w)
-      if((i%=MOD)<0)i+=MOD;
+    for(int&i:w)if((i%=MOD)<0)i+=MOD;
   for(int i=0; i<n; ++i){
     int j=i;
     while(j<n&&v[j][i]==0)++j;
@@ -26,6 +25,5 @@ vvi matInv(vvi v){
         ans[r][c]-=f*ans[i][c];
         ans[r][c]%=MOD;}}}
   for(auto&w:ans)
-    for(int&i:w)
-      if(i%=MOD<0)i+=MOD;
+    for(int&i:w)if(i%=MOD<0)i+=MOD;
   return ans;}

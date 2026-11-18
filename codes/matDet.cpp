@@ -1,8 +1,7 @@
 i64 matDet(vvi v){
   int n=size(v);
   for(auto&w:v)
-    for(int&i:w)
-      if((i%=MOD)<0)i+=MOD;
+    for(int&i:w)if((i%=MOD)<0)i+=MOD;
   i64 ans=1;
   for(int i=0; i<n; ++i){
     int j=i;

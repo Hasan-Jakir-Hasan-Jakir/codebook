@@ -1,7 +1,7 @@
 vi primes;
 
 void getPrimes(){
-  bitset<N+1> isPrime;
+  bitset<N+1>isPrime;
   isPrime.set();
   for(int i=3; i*i<=N; i+=2)
     if(isPrime[i])

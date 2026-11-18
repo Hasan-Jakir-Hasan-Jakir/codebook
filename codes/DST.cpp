@@ -1,5 +1,6 @@
 struct DST{
-  int R,C; vv64 table;
+  int R,C;
+  vv64 table;
 
   DST(vi const&v){
     C=v.size();

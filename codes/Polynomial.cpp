@@ -1,5 +1,6 @@
 struct Poly{
-  int n; vd coef;
+  int n;
+  vd coef;
 
   Poly(vd const&v):n(size(v)),coef(v){}
 

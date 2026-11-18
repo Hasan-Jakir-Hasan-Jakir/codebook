@@ -1,5 +1,6 @@
 struct BIT{
-  int n; v64 tree;
+  int n;
+  v64 tree;
 
   i64 ask(int i)const{
     i64 ans=0;

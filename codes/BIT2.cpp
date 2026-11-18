@@ -1,11 +1,11 @@
 struct BIT2{
-  int r,c; vv64 tree;
+  int r,c;
+  vv64 tree;
 
   i64 ask(int x,int y)const{
     i64 ans=0;
     for(; x>0; x&=x-1)
-      for(int j=y; j>0; j&=j-1)
-        ans+=tree[x][j];
+      for(int j=y; j>0; j&=j-1)ans+=tree[x][j];
     return ans;}
 
   BIT2(vvi const&grid){
@@ -26,5 +26,5 @@ struct BIT2{
       for(int k=j; k<c; k+=k&-k)tree[i][k]+=v;}
 
   i64 ask(int r1,int c1,int r2,int c2)const{
-    return ask(r2+1,c2+1)-ask(r2+1,c1)
-      -ask(r1,c2+1)+ask(r1,c1);}};
+    return ask(r2+1,c2+1)-ask(r2+1,c1)-ask(r1,
+      c2+1)+ask(r1,c1);}};

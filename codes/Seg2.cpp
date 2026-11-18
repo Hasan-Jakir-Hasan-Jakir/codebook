@@ -1,5 +1,6 @@
 struct Seg2{
-  int R,C; vv64 tree;
+  int R,C;
+  vv64 tree;
 
   void build2(int i,int l,int r,auto const&g){
     if(l+1==r)return build(i,0,0,C,l,g);
@@ -10,15 +11,17 @@ struct Seg2{
       tree[i][j]=tree[i+1][j]+tree[rc][j];}
 
   void build(int t,int i,int l,int r,int j,
-      auto const&g){
-    if(l+1==r){tree[t][i]=g[j][l]=='*';return;}
+    auto const&g){
+    if(l+1==r){
+      tree[t][i]=g[j][l]=='*';
+      return;}
     int m=(l+r)>>1,rc=i+((r-l)&~1);
     build(t,i+1,l,m,j,g);
     build(t,rc,m,r,j,g);
     tree[t][i]=tree[t][i+1]+tree[t][rc];}
 
-  void pull2(int t,int tl,int tr,
-      int i,int l,int r,int j){
+  void pull2(int t,int tl,int tr,int i,int l,
+    int r,int j){
     tree[t][i]=tree[tl][i]+tree[tr][i];
     if(l+1==r)return;
     int m=(l+r)>>1,rc=i+((r-l)&~1);
@@ -33,27 +36,29 @@ struct Seg2{
     pull2(i,i+1,rc,0,0,C,y);}
 
   void upd(int t,int i,int l,int r,int y){
-    if(l+1==r){tree[t][i]^=1;return;}
+    if(l+1==r){
+      tree[t][i]^=1;
+      return;}
     int m=(l+r)>>1,rc=i+((r-l)&~1);
     if(y<m)upd(t,i+1,l,m,y);
     else upd(t,rc,m,r,y);
     tree[t][i]=tree[t][i+1]+tree[t][rc];}
 
-  i64 ask2(int i,int l,int r,
-      int r1,int c1,int r2,int c2)const{
+  i64 ask2(int i,int l,int r,int r1,int c1,
+    int r2,int c2)const{
     if(r2<=l||r<=r1)return 0;
     if(r1<=l&&r<=r2)return ask(i,0,0,C,c1,c2);
     int m=(l+r)>>1,rc=i+((r-l)&~1);
-    return ask2(i+1,l,m,r1,c1,r2,c2)
-      +ask2(rc,m,r,r1,c1,r2,c2);}
+    return ask2(i+1,l,m,r1,c1,r2,c2)+ask2(rc,m,
+      r,r1,c1,r2,c2);}
 
-  i64 ask(int t,int i,int l,int r,
-      int lo,int hi)const{
+  i64 ask(int t,int i,int l,int r,int lo,
+    int hi)const{
     if(hi<=l||r<=lo)return 0;
     if(lo<=l&&r<=hi)return tree[t][i];
     int m=(l+r)>>1,rc=i+((r-l)&~1);
-    return ask(t,i+1,l,m,lo,hi)
-      +ask(t,rc,m,r,lo,hi);}
+    return ask(t,i+1,l,m,lo,hi)+ask(t,rc,m,r,lo,
+      hi);}
 
   Seg2(vs const&g){
     R=g.size(),C=g[0].size();
