@@ -1,6 +1,10 @@
 #let team_name = "MBSTU_Loss_Project"
 #let target_chars = 48 // Must match VS Code's editor.wordWrapColumn
 
+// If template.cpp is NOT listed in order.txt, put its path here, e.g.:
+// #let extra_type_files = ("codes/template.cpp",)
+#let extra_type_files = ()
+
 // Standard CP monospace fonts matching the reference image
 #let mono_fonts = (
   "Consolas",
@@ -145,7 +149,7 @@
       <key>name</key>
       <string>Data Types and Qualifiers</string>
       <key>scope</key>
-      <string>storage.type, storage.modifier, keyword.declaration, keyword.other.using, keyword.other.typedef, keyword.other.namespace, support.type, entity.name.type, entity.name.class, entity.name.struct, entity.name.enum, entity.name.union, entity.other.inherited-class</string>
+      <string>storage.type, storage.modifier, keyword.declaration, keyword.other.using, keyword.other.typedef, keyword.other.namespace, support.type, support.class, support.struct, support.enum, entity.name.type, entity.name.class, entity.name.struct, entity.name.enum, entity.name.union, entity.other.inherited-class</string>
       <key>settings</key>
       <dict>
         <key>foreground</key>
@@ -241,6 +245,165 @@
 
 #let entries = parse_entries()
 
+// 3b. Extract structs/classes/enums/unions & type aliases (including from template.cpp)
+#let cpp_reserved = (
+  "alignas", "alignof", "and", "and_eq", "asm", "auto", "bitand", "bitor",
+  "bool", "break", "case", "catch", "char", "char8_t", "char16_t", "char32_t",
+  "class", "compl", "concept", "const", "consteval", "constexpr", "constinit",
+  "const_cast", "continue", "co_await", "co_return", "co_yield", "decltype",
+  "default", "delete", "do", "double", "dynamic_cast", "else", "enum",
+  "explicit", "export", "extern", "false", "final", "float", "for", "friend",
+  "goto", "if", "inline", "int", "long", "mutable", "namespace", "new",
+  "noexcept", "not", "not_eq", "nullptr", "operator", "or", "or_eq",
+  "override", "private", "protected", "public", "register", "reinterpret_cast",
+  "requires", "return", "short", "signed", "sizeof", "static", "static_assert",
+  "static_cast", "struct", "switch", "template", "this", "thread_local",
+  "throw", "true", "try", "typedef", "typeid", "typename", "union", "unsigned",
+  "using", "virtual", "void", "volatile", "wchar_t", "while", "xor", "xor_eq",
+)
+
+#let strip_cpp_noise(code) = {
+  code
+    .replace(regex("\\\\\r?\n"), " ")
+    .replace(
+      regex("(?s)/\\*.*?\\*/|//[^\n]*|\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'"),
+      m => if m.text.contains("\n") { "\n" } else { " " },
+    )
+}
+
+#let extract_types(code, seed: (:)) = {
+  let clean = strip_cpp_noise(code)
+  let found = seed
+  let candidates = ()
+
+  // struct / class / enum / union declarations & C-style struct usages
+  for m in clean.matches(regex("\\b(?:struct|union|enum(?:\\s+(?:class|struct))?|class)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\{|;|:|<|\\*|&|\\bfinal\\b|[A-Za-z_])")) {
+    candidates.push(m.captures.at(0))
+  }
+
+  // C++ `using Alias = ...;`
+  for m in clean.matches(regex("\\busing\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=")) {
+    candidates.push(m.captures.at(0))
+  }
+
+  // `typedef ... Alias;`
+  for m in clean.matches(regex("\\btypedef\\s+[^;{}]+?\\b([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\[[^;\\]]*\\]\\s*)?;")) {
+    candidates.push(m.captures.at(0))
+  }
+
+  // `typedef ... (*Alias)(...);`
+  for m in clean.matches(regex("\\btypedef\\b[^;{}]*\\(\\s*\\*\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\)\\s*\\([^;]*\\)\\s*;")) {
+    candidates.push(m.captures.at(0))
+  }
+
+  // `typedef struct/enum/union { ... } Alias;`
+  for m in clean.matches(regex("\\btypedef\\s+(?:struct|union|enum)\\b[^{;]*\\{[^}]*\\}\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*;")) {
+    candidates.push(m.captures.at(0))
+  }
+
+  for name in candidates {
+    if name != none and name != "" and not (name in cpp_reserved) {
+      found.insert(name, true)
+    }
+  }
+
+  // `#define` type aliases (e.g., `#define ll long long`, `#define pii pair<int, int>`)
+  let builtin_type_lead = regex("^(?:(?:const|volatile|unsigned|signed|long|short|struct|class|enum|union|typename)\\b|(?:void|bool|char|wchar_t|char8_t|char16_t|char32_t|int|float|double|auto|size_t|ssize_t|ptrdiff_t|int8_t|int16_t|int32_t|int64_t|uint8_t|uint16_t|uint32_t|uint64_t|__int128|__uint128_t|__int128_t|__float128)\\b|(?:std::)?(?:string|wstring|u16string|u32string|string_view|pair|tuple|vector|array|deque|list|forward_list|set|multiset|unordered_set|unordered_multiset|map|multimap|unordered_map|unordered_multimap|stack|queue|priority_queue|bitset|complex|valarray|function|optional|variant|any|span|shared_ptr|unique_ptr|weak_ptr)\\b)")
+  let define_matches = clean.matches(regex("(?m)^\\s*#\\s*define\\s+([A-Za-z_][A-Za-z0-9_]*)[ \\t]+([^\\n]+)"))
+  for _pass in range(3) {
+    for m in define_matches {
+      let macro = m.captures.at(0)
+      let rhs = m.captures.at(1).trim()
+      let is_type_alias = if rhs.match(builtin_type_lead) != none {
+        true
+      } else {
+        let lead = rhs.match(regex("^([A-Za-z_][A-Za-z0-9_]*)"))
+        lead != none and lead.captures.at(0) in found
+      }
+      if is_type_alias and macro != none and macro != "" and not (macro in cpp_reserved) {
+        found.insert(macro, true)
+      }
+    }
+  }
+
+  found
+}
+
+#let collect_dep_ids(start_id, deps_by_id) = {
+  let visited = (:)
+  let queue = (start_id,)
+  visited.insert(start_id, true)
+  let i = 0
+  while i < queue.len() {
+    let cur = queue.at(i)
+    i += 1
+    for dep in deps_by_id.at(cur, default: ()) {
+      if not (dep in visited) {
+        visited.insert(dep, true)
+        queue.push(dep)
+      }
+    }
+  }
+  visited.keys()
+}
+
+#let type_color = rgb("#1D4ED8")
+#let skip_colors = (
+  rgb("#6B7280"), // Comments
+  rgb("#166534"), // Literals & Strings
+  rgb("#9D174D"), // Preprocessor directives
+  rgb("#B91C1C"), // Control keywords
+  rgb("#854D0E"), // Operators
+  rgb("#52525B"), // Delimiters
+  type_color,     // Already colored as a data type
+)
+
+#let global_type_seed = {
+  let seed = (:)
+  for e in entries {
+    if lower(e.clean_title).contains("template") {
+      seed = extract_types(e.code, seed: seed)
+    }
+  }
+  for path in extra_type_files {
+    seed = extract_types(read(path), seed: seed)
+  }
+  seed
+}
+
+#let deps_by_id = {
+  let m = (:)
+  for e in entries {
+    m.insert(e.id, e.deps)
+  }
+  m
+}
+
+#let types_by_id = {
+  let m = (:)
+  for e in entries {
+    m.insert(e.id, extract_types(e.code, seed: global_type_seed).keys())
+  }
+  m
+}
+
+#let highlight_types(type_names, body) = {
+  if type_names.len() == 0 {
+    body
+  } else {
+    let sorted = type_names.sorted(key: s => -s.len())
+    let pat = regex("\\b(?:" + sorted.join("|") + ")\\b")
+    show pat: it => context {
+      if text.fill in skip_colors {
+        it
+      } else {
+        text(fill: type_color, it)
+      }
+    }
+    body
+  }
+}
+
 // 4. KACTL-style Headings (Filename left, line count right, black pill)
 #set heading(numbering: none)
 #show heading.where(level: 1): it => context {
@@ -323,7 +486,16 @@
     } else {
       [#base_title]
     }
+    let merged_types = (:)
+    for t in global_type_seed.keys() {
+      merged_types.insert(t, true)
+    }
+    for dep_id in collect_dep_ids(entry.id, deps_by_id) {
+      for t in types_by_id.at(dep_id, default: ()) {
+        merged_types.insert(t, true)
+      }
+    }
     heading(level: 1, title)
-    raw(entry.code, lang: "cpp", block: true)
+    highlight_types(merged_types.keys(), raw(entry.code, lang: "cpp", block: true))
   }
 }
