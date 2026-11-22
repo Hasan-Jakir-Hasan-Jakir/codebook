@@ -262,6 +262,22 @@
   "using", "virtual", "void", "volatile", "wchar_t", "while", "xor", "xor_eq",
 )
 
+#let stl_types = (
+  "vector", "array", "string", "wstring", "u16string", "u32string", "string_view",
+  "pair", "tuple", "deque", "list", "forward_list",
+  "set", "multiset", "unordered_set", "unordered_multiset",
+  "map", "multimap", "unordered_map", "unordered_multimap",
+  "stack", "queue", "priority_queue", "bitset", "complex", "valarray",
+  "optional", "variant", "shared_ptr", "unique_ptr", "weak_ptr",
+  "mt19937", "mt19937_64", "random_device",
+  "uniform_int_distribution", "uniform_real_distribution",
+  "stringstream", "istringstream", "ostringstream", "ifstream", "ofstream",
+  "size_t", "ssize_t", "ptrdiff_t", "intptr_t", "uintptr_t",
+  "int8_t", "int16_t", "int32_t", "int64_t",
+  "uint8_t", "uint16_t", "uint32_t", "uint64_t",
+  "__int128", "__int128_t", "__uint128_t", "__float128",
+)
+
 #let strip_cpp_noise(code) = {
   code
     .replace(regex("\\\\\r?\n"), " ")
@@ -360,6 +376,9 @@
 
 #let global_type_seed = {
   let seed = (:)
+  for t in stl_types {
+    seed.insert(t, true)
+  }
   for e in entries {
     if lower(e.clean_title).contains("template") {
       seed = extract_types(e.code, seed: seed)
