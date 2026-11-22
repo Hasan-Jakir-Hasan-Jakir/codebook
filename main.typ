@@ -81,7 +81,115 @@
   size: 8pt,
   fill: black,
 )
-#set raw(tab-size: 2) // Match VS Code's editor.tabSize: 2
+
+#let trd_theme = bytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">
+<plist version=\"1.0\">
+<dict>
+  <key>name</key>
+  <string>TRD Print Light</string>
+  <key>settings</key>
+  <array>
+    <dict>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#000000</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Delimiters</string>
+      <key>scope</key>
+      <string>punctuation</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#52525B</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Operators</string>
+      <key>scope</key>
+      <string>keyword.operator, punctuation.accessor</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#854D0E</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Control Keywords</string>
+      <key>scope</key>
+      <string>keyword.control</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#B91C1C</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Preprocessor Directives</string>
+      <key>scope</key>
+      <string>keyword.control.directive, punctuation.definition.directive</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#9D174D</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Data Types and Qualifiers</string>
+      <key>scope</key>
+      <string>storage.type, storage.modifier, keyword.declaration, keyword.other.using, keyword.other.typedef, keyword.other.namespace, support.type, entity.name.type, entity.name.class, entity.name.struct, entity.name.enum, entity.name.union, entity.other.inherited-class</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#1D4ED8</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Functions and Methods</string>
+      <key>scope</key>
+      <string>entity.name.function, variable.function, support.function</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#7E22CE</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>All Literals</string>
+      <key>scope</key>
+      <string>constant.numeric, constant.language, constant.character, constant.character.escape, string, punctuation.definition.string, punctuation.separator.decimal, punctuation.separator.numeric</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#166534</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>name</key>
+      <string>Comments</string>
+      <key>scope</key>
+      <string>comment, punctuation.definition.comment</string>
+      <key>settings</key>
+      <dict>
+        <key>foreground</key>
+        <string>#6B7280</string>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>")
+
+#set raw(tab-size: 2, theme: trd_theme) // Match VS Code's editor.tabSize: 2
 #show raw: set text(
   font: mono_fonts,
   weight: "regular", // KACTL code is standard weight
