@@ -20,3 +20,17 @@ Lazy.cpp          template
 Seg.cpp           template
 Seg2.cpp          template
 bezot.cpp         template
+Mint.cpp          template, modPow
+modSum.cpp        template
+modSqrt.cpp       template, modPow
+millerRabin.cpp   template, modPow
+pollardRho.cpp    template, millerRabin.cpp, modPow
+linearSieve.cpp   template
+CRT.cpp           template, bezot
+totient.cpp       template
+combinatorics.cpp template
+bellmanFord.cpp   template
+floydWarshall.cpp template
+topoSort.cpp      template
+SCC.cpp           template
+LCA.cpp           template
