@@ -1,36 +1,104 @@
 # General
 setUp.txt
 template.cpp
-
-# Math
-primes.cpp        template
-modPow.cpp        template
-Polynomial.cpp    template
-matMul.cpp        template
-matDet.cpp        template, modPow
-matInv.cpp        template, modPow
-solveLinear.cpp   template, matInv
+fastIOi128.cpp        template
+debugStress.cpp       template
+PBDSTricks.cpp        template
+checklist.cpp         template
 
 # Data Structures
-mosAlgo.cpp       template
-BIT.cpp           template
-BIT2.cpp          template
-DST.cpp           template
-Lazy.cpp          template
-Seg.cpp           template
-Seg2.cpp          template
-bezot.cpp         template
-Mint.cpp          template, modPow
-modSum.cpp        template
-modSqrt.cpp       template, modPow
-millerRabin.cpp   template, modPow
-pollardRho.cpp    template, millerRabin.cpp, modPow
-linearSieve.cpp   template
-CRT.cpp           template, bezot
-totient.cpp       template
-combinatorics.cpp template
-bellmanFord.cpp   template
-floydWarshall.cpp template
-topoSort.cpp      template
-SCC.cpp           template
-LCA.cpp           template
+DSU.cpp               template
+DSURollback.cpp       template
+dynConnSegtree.cpp    template, DSURollback
+sparseTable.cpp       template
+fenwick.cpp           template
+segtreeIter.cpp       template
+segtreeLazy.cpp       template
+segtreePST.cpp        template
+segtreeOffline2D.cpp  template
+treap.cpp             template
+liChao.cpp            template
+CHTDeque.cpp          template
+slidingMono.cpp       template
+moHilbert.cpp         template
+trieBin.cpp           template
+
+# Trees
+LCALift.cpp           template
+LCAO1.cpp             template, sparseTable
+treeFlatBIT.cpp       template, fenwick, LCALift
+HLD.cpp               template, segtreeIter
+centroid.cpp          template
+DSUOnTree.cpp         template
+virtualTree.cpp       template, LCALift
+treeRerootIso.cpp     template
+
+# Graphs
+dijkstra01.cpp        template
+SPFAFloyd.cpp         template
+MSTKRT.cpp            template, DSU
+bridgesBCC.cpp        template
+tarjanSCC.cpp         template
+twoSAT.cpp            template, tarjanSCC
+bipartiteCycles.cpp   template
+eulerTourGraph.cpp    template
+funcGraph.cpp         template
+
+# Flows & Matching
+dinic.cpp             template
+flowModels.cpp        template, dinic
+MCMF.cpp              template
+hopcroftKarp.cpp      template
+hungarian.cpp         template
+blossom.cpp           template
+
+# Number Theory & Combinatorics
+modint.cpp            template
+extgcdCRT.cpp         template
+sieveMobius.cpp       template
+millerRho.cpp         template
+BSGSTonelli.cpp       template
+floorLagrange.cpp     template
+combLucas.cpp         template, modint
+combNotes.cpp         template
+spragueGrundy.cpp     template
+mathRef.cpp           template
+
+# Linear Algebra & Polynomials
+matExp.cpp            template, modint
+gaussElim.cpp         template
+XORBasis.cpp          template
+berlekampMassey.cpp   template, modint
+FFT.cpp               template
+NTT.cpp               template, modint
+polyOps.cpp           template, NTT
+FWHT.cpp              template, modint
+
+# Dynamic Programming
+LISLCSBitset.cpp      template
+bitmaskSOS.cpp        template
+DPDigitProfile.cpp    template
+DPDNCKnuth.cpp        template
+DPAliensSlope.cpp     template
+
+# Strings
+KMPZ.cpp              template
+rollingHash.cpp       template
+manacher.cpp          template
+duvalBooth.cpp        template
+ahoCorasick.cpp       template
+suffixArray.cpp       template
+suffixAutomaton.cpp   template
+eertree.cpp           template
+
+# Geometry
+geoBase.cpp           template
+geoLines.cpp          template, geoBase
+geoPoly.cpp           template, geoBase
+convexHull.cpp        template, geoBase
+minkowskiTan.cpp      template, geoBase
+halfPlane.cpp         template, geoBase, geoLines
+geoCircles.cpp        template, geoBase
+minEnclCircle.cpp     template, geoBase, geoCircles
+closestPicks.cpp      template, geoBase
+geo3DFormulas.cpp     template

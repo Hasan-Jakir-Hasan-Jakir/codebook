@@ -470,9 +470,14 @@
     } else {
       "?"
     }
+    let toc_title = if entry.clean_title.ends-with(".cpp") {
+      entry.clean_title.slice(0, -4)
+    } else {
+      entry.clean_title
+    }
     let line_item = box(
       width: 100%,
-      [#(entry.id + ". " + entry.clean_title) #box(width: 1fr, repeat[.]) #page_num],
+      [#(entry.id + ". " + toc_title) #box(width: 1fr, repeat[.]) #page_num],
     )
     if i < headings.len() {
       items.push(link(headings.at(i).location(), line_item))
