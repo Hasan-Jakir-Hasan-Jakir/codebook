@@ -1,26 +1,26 @@
-struct DSU {
+struct DSU{
   vi p;
-  int comps = 0;
+  int comps=0;
 
-  explicit DSU(int n = 0) { init(n); }
+  explicit DSU(int n=0){init(n);}
 
-  void init(int n) {
-    p.assign(n, -1);
-    comps = n;
-  }
+  void init(int n){
+    p.assign(n,-1);
+    comps=n;}
 
-  int find(int x) { return p[x] < 0 ? x : p[x] = find(p[x]); }
+  int find(int x){
+    return p[x]<0?x:p[x]=find(p[x]);}
 
-  bool unite(int a, int b) {
-    a = find(a), b = find(b);
-    if (a == b) return false;
-    if (p[a] > p[b]) swap(a, b);
-    p[a] += p[b];
-    p[b] = a;
+  bool unite(int a,int b){
+    a=find(a),b=find(b);
+    if(a==b)return false;
+    if(p[a]>p[b])swap(a,b);
+    p[a]+=p[b];
+    p[b]=a;
     --comps;
-    return true;
-  }
+    return true;}
 
-  bool same(int a, int b) { return find(a) == find(b); }
-  int size(int x) { return -p[find(x)]; }
-};
+  bool same(int a,int b){
+    return find(a)==find(b);}
+
+  int size(int x){return-p[find(x)];}};

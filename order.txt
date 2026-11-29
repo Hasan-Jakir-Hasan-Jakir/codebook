@@ -102,3 +102,8 @@ geoCircles.cpp        template, geoBase
 minEnclCircle.cpp     template, geoBase, geoCircles
 closestPicks.cpp      template, geoBase
 geo3DFormulas.cpp     template
+
+# Knowledge & Facts
+mathFacts.txt
+geoFacts.txt
+CPFacts.txt
