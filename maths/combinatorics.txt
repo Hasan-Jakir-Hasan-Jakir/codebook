@@ -1,0 +1,104 @@
+=== BINOMIAL & STARS AND BARS ===
+C(n,k) = C(n-1,k-1) + C(n-1,k)
+Absorption: k*C(n,k) = n*C(n-1,k-1)
+Hockey-stick: sum_{i=r..n} C(i,r) = C(n+1,r+1)
+  sum_{i=0..k} C(n+i,i) = C(n+k+1,k)
+Vandermonde: sum_k C(a,k)C(b,n-k) = C(a+b,n)
+sum_k C(n,k)^2 = C(2n,n)
+sum_k k*C(n,k) = n*2^(n-1)
+sum_k k^2*C(n,k) = n(n+1)*2^(n-2)
+Stars & bars (k bins, n balls):
+  x_i >= 0: C(n+k-1, k-1)
+  x_i >= 1: C(n-1, k-1)
+  sum x_i <= n (x_i>=0): C(n+k, k)
+Multinomial: n! / (a1! a2! ... ak!)
+
+=== TWELVEFOLD WAY (N BALLS, K BINS) ===
+L=labeled, U=unlabeled; A=any, I=inj, S=surj
+Balls Bins | Any        | <=1 (I)  | >=1 (S)
+L     L    | k^n        | P(k,n)   | k!*S(n,k)
+L     U    | sum_{j<=k} | [n<=k]   | S(n,k)
+           |   S(n,j)   |          |
+U     L    | C(n+k-1,n) | C(k,n)   | C(n-1,k-1)
+U     U    | p_{<=k}(n) | [n<=k]   | p_k(n)
+p_k(n): partitions of n into k parts
+  p_k(n) = p_k(n-k) + p_{k-1}(n-1)
+
+=== INCLUSION-EXCLUSION & INVERSION ===
+|U A_i| = sum_{T!=0} (-1)^(|T|-1) |inter A_i|
+Binomial inversion:
+  a_n = sum_{k=0..n} C(n,k) b_k
+  <=> b_n = sum_{k=0..n} (-1)^(n-k) C(n,k) a_k
+Upper binomial inversion:
+  a_k = sum_{n>=k} C(n,k) b_n
+  <=> b_k = sum_{n>=k} (-1)^(n-k) C(n,k) a_n
+Min-Max I-E:
+  max(S) = sum_{T!=0} (-1)^(|T|-1) min(T)
+  E[max(S)] = sum_{T!=0} (-1)^(|T|-1) E[min(T)]
+  (and swap min <-> max)
+
+=== CATALAN, BALLOT & DERANGEMENTS ===
+C_n = C(2n,n)/(n+1) = C(2n,n) - C(2n,n-1)
+  C_{n+1} = sum_{i=0..n} C_i C_{n-i}
+  Counts: Dyck words, valid parens, bin trees,
+    triangulations of (n+2)-gon, stack-sortable
+Ballot (p>=q, never <0): (p+1-q)/(p+1)*C(p+q,q)
+Reflection: paths (0,0)->(a,b) never below y=x
+  (or touching y=x-1): reflect across y=x-1
+k-fold Catalan: k/(n+k) * C(2n+k-1, n)
+Narayana N(n,k) = (1/n)C(n,k)C(n,k-1) (peaks)
+Derangements D_n:
+  D_n = (n-1)(D_{n-1}+D_{n-2}) = nD_{n-1}+(-1)^n
+  D_n = n! * sum_{k=0..n} (-1)^k / k!
+
+=== STIRLING, BELL & PARTITIONS ===
+Stirling 1st |s(n,k)| (perms w/ k cycles):
+  |s(n,k)| = |s(n-1,k-1)| + (n-1)|s(n-1,k)|
+  x^n_fall = sum s(n,k) x^k (signed)
+  x^n_rise = sum |s(n,k)| x^k
+Stirling 2nd S(n,k) (n labeled -> k unlabeled):
+  S(n,k) = S(n-1,k-1) + k*S(n-1,k)
+  k!S(n,k) = sum_{j=0..k} (-1)^(k-j)C(k,j)j^n
+  x^n = sum_{k=0..n} S(n,k) x^k_fall
+Bell B_n = sum_{k=0..n} S(n,k) = sum C(n-1,k)B_k
+Touchard (p prime): B_{n+p} = B_n + B_{n+1} (p)
+Partition p(n): Euler pentagonal theorem
+  p(n) = sum_{k>=1} (-1)^(k-1)*(p(n-g_k)+p(n-g))
+  where g_k = k(3k-1)/2, g = k(3k+1)/2
+
+=== SYMMETRY, TREES & PATHS ===
+Burnside: |X/G| = (1/|G|) sum_{g in G} |Fix(g)|
+Necklaces(n,k): (1/n) sum_{d|n} phi(n/d) k^d
+Bracelets(n,k): 0.5*Neck(n,k) +
+  n odd:  0.5 * k^((n+1)/2)
+  n even: 0.25 * (k^(n/2) + k^(n/2+1))
+Cayley: labeled trees on n vtx = n^(n-2)
+Prufer seq: len n-2; deg(v) = count(v) + 1
+  fixed degs: (n-2)! / prod (d_i - 1)!
+  k comps sizes s_i: n^(k-2) * prod s_i
+Kirchhoff: #spanning trees = any cofactor of L
+  L = D - A (undir); L_in = D_in - A^T (root r)
+BEST (Eulerian circuits in dir graph):
+  ec(G) = T_root * prod_v (outdeg(v) - 1)!
+LGV lemma: det(paths(a_i -> b_j)) = signed sum
+  over vertex-disjoint path tuples a_i -> b_p(i)
+Hook length: #SYT of shape lam = n! / prod h_ij
+
+=== PROBABILITY, EV & LINEAR ALGEBRA ===
+Linearity: E[sum X_i] = sum E[X_i] (always!)
+Tail sum (X>=0 int): E[X] = sum_{k>=1} P(X>=k)
+Indicator: E[X] = sum P(event_i)
+Var(X) = E[X^2] - E[X]^2; E[XY]=E[X]E[Y] (indep)
+Geom(p): E = 1/p, Var = (1-p)/p^2 (to 1st hit)
+Binom(n,p): E = n*p, Var = n*p*(1-p)
+Poisson(lam): P(k)=e^-lam lam^k/k!, E=Var=lam
+Coupon collector(n): E = n*H_n, Var~(pi^2/6)n^2
+Gambler's ruin (fair, 0..N, start i): P(N)=i/N
+  biased p!=q: P(N) = (1-(q/p)^i) / (1-(q/p)^N)
+Markov: P(X>=a) <= E[X]/a
+Bayes: P(A|B) = P(B|A)*P(A) / P(B)
+Matrix Det: det(A+uv^T) = det(A)(1 + v^T A^-1 u)
+Vandermonde: det(x_i^j) = prod_{i<j} (x_j - x_i)
+Cayley-Hamilton: p(A) = 0 for p(x) = det(xI - A)
+XOR basis rank rk (n elems):
+  2^rk distinct XORs, each hit 2^(n-rk) times

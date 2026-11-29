@@ -1,109 +1,118 @@
-# General
-codes/setUp.txt
+# Setup & General
+documents/setup.txt
+documents/linuxCompiler.txt
 codes/template.cpp
-codes/fastIOi128.cpp        template
-codes/debugStress.cpp       template
-codes/PBDSTricks.cpp        template
-codes/checklist.cpp         template
+codes/fastIOi128.cpp          template
+codes/debugStress.cpp         template
+codes/PBDSTricks.cpp          template
+documents/checklist.txt
 
 # Data Structures
-codes/DSU.cpp               template
-codes/DSURollback.cpp       template
-codes/dynConnSegtree.cpp    template, DSURollback
-codes/sparseTable.cpp       template
-codes/fenwick.cpp           template
-codes/segtreeIter.cpp       template
-codes/segtreeLazy.cpp       template
-codes/segtreePST.cpp        template
-codes/segtreeOffline2D.cpp  template
-codes/treap.cpp             template
-codes/liChao.cpp            template
-codes/CHTDeque.cpp          template
-codes/slidingMono.cpp       template
-codes/moHilbert.cpp         template
-codes/trieBin.cpp           template
+codes/DSU.cpp                 template
+codes/DSURollback.cpp         template
+codes/dynConnSegtree.cpp      template, DSURollback
+codes/sparseTable.cpp         template
+codes/fenwick.cpp             template
+codes/segtreeIter.cpp         template
+codes/segtreeLazy.cpp         template
+codes/segtreePST.cpp          template
+codes/segtreeOffline2D.cpp    template
+codes/intervalSet.cpp         template
+codes/treap.cpp               template
+codes/liChao.cpp              template
+codes/CHTDeque.cpp            template
+codes/slidingMono.cpp         template
+codes/moHilbert.cpp           template
+codes/trieBin.cpp             template
 
 # Trees
-codes/LCALift.cpp           template
-codes/LCAO1.cpp             template, sparseTable
-codes/treeFlatBIT.cpp       template, fenwick, LCALift
-codes/HLD.cpp               template, segtreeIter
-codes/centroid.cpp          template
-codes/DSUOnTree.cpp         template
-codes/virtualTree.cpp       template, LCALift
-codes/treeRerootIso.cpp     template
+codes/LCALift.cpp             template
+codes/LCAO1.cpp               template, sparseTable
+codes/treeFlatBIT.cpp         template, fenwick, LCALift
+codes/HLD.cpp                 template, segtreeIter
+codes/centroid.cpp            template
+codes/DSUOnTree.cpp           template
+codes/virtualTree.cpp         template, LCALift
+codes/treeRerootIso.cpp       template
 
 # Graphs
-codes/dijkstra01.cpp        template
-codes/SPFAFloyd.cpp         template
-codes/MSTKRT.cpp            template, DSU
-codes/bridgesBCC.cpp        template
-codes/tarjanSCC.cpp         template
-codes/twoSAT.cpp            template, tarjanSCC
-codes/bipartiteCycles.cpp   template
-codes/eulerTourGraph.cpp    template
-codes/funcGraph.cpp         template
+codes/dijkstra01.cpp          template
+codes/SPFAFloyd.cpp           template
+codes/MSTKRT.cpp              template, DSU
+codes/bridgesBCC.cpp          template
+codes/tarjanSCC.cpp           template
+codes/twoSAT.cpp              template, tarjanSCC
+codes/bipartiteCycles.cpp     template
+codes/eulerTourGraph.cpp      template
+codes/funcGraph.cpp           template
 
 # Flows & Matching
-codes/dinic.cpp             template
-codes/flowModels.cpp        template, dinic
-codes/MCMF.cpp              template
-codes/hopcroftKarp.cpp      template
-codes/hungarian.cpp         template
-codes/blossom.cpp           template
+codes/dinic.cpp               template
+codes/flowModels.cpp          template, dinic
+codes/MCMF.cpp                template
+codes/hopcroftKarp.cpp        template
+codes/hungarian.cpp           template
+codes/blossom.cpp             template
 
 # Number Theory & Combinatorics
-codes/modint.cpp            template
-codes/extgcdCRT.cpp         template
-codes/sieveMobius.cpp       template
-codes/millerRho.cpp         template
-codes/BSGSTonelli.cpp       template
-codes/floorLagrange.cpp     template
-codes/combLucas.cpp         template, modint
-codes/combNotes.cpp         template
-codes/spragueGrundy.cpp     template
-codes/mathRef.cpp           template
+codes/modint.cpp              template
+codes/extgcdCRT.cpp           template
+codes/sieveMobius.cpp         template
+codes/dirichletPrefix.cpp     template, sieveMobius
+codes/millerRho.cpp           template
+codes/BSGSTonelli.cpp         template, extgcdCRT
+codes/floorLagrange.cpp       template, modint
+codes/combLucas.cpp           template, modint
+codes/spragueGrundy.cpp       template
 
 # Linear Algebra & Polynomials
-codes/matExp.cpp            template, modint
-codes/gaussElim.cpp         template
-codes/XORBasis.cpp          template
-codes/berlekampMassey.cpp   template, modint
-codes/FFT.cpp               template
-codes/NTT.cpp               template, modint
-codes/polyOps.cpp           template, NTT
-codes/FWHT.cpp              template, modint
+codes/matExp.cpp              template, modint
+codes/gaussElim.cpp           template, modint
+codes/XORBasis.cpp            template
+codes/berlekampMassey.cpp     template, modint
+codes/FFT.cpp                 template
+codes/NTT.cpp                 template, modint
+codes/NTTAnyMod.cpp           template, NTT
+codes/polyOps.cpp             template, NTT
+codes/FWHT.cpp                template, modint
 
 # Dynamic Programming
-codes/LISLCSBitset.cpp      template
-codes/bitmaskSOS.cpp        template
-codes/DPDigitProfile.cpp    template
-codes/DPDNCKnuth.cpp        template
-codes/DPAliensSlope.cpp     template
+codes/LISLCSBitset.cpp        template
+codes/bitmaskSOS.cpp          template
+codes/DPDigitProfile.cpp      template
+codes/DPDNCKnuth.cpp          template
+codes/DPAliensSlope.cpp       template
 
 # Strings
-codes/KMPZ.cpp              template
-codes/rollingHash.cpp       template
-codes/manacher.cpp          template
-codes/duvalBooth.cpp        template
-codes/ahoCorasick.cpp       template
-codes/suffixArray.cpp       template
-codes/suffixAutomaton.cpp   template
-codes/eertree.cpp           template
+codes/KMPZ.cpp                template
+codes/rollingHash.cpp         template
+codes/manacher.cpp            template
+codes/duvalBooth.cpp          template
+codes/ahoCorasick.cpp         template
+codes/suffixArray.cpp         template
+codes/suffixAutomaton.cpp     template
+codes/eertree.cpp             template
 
 # Geometry
-codes/geoBase.cpp           template
-codes/geoLines.cpp          template, geoBase
-codes/geoPoly.cpp           template, geoBase
-codes/convexHull.cpp        template, geoBase
-codes/minkowskiTan.cpp      template, geoBase
-codes/halfPlane.cpp         template, geoBase, geoLines
-codes/geoCircles.cpp        template, geoBase
-codes/minEnclCircle.cpp     template, geoBase, geoCircles
-codes/closestPicks.cpp      template, geoBase
-codes/geo3DFormulas.cpp     template
+codes/geoBase.cpp             template
+codes/geoLines.cpp            template, geoBase
+codes/geoPoly.cpp             template, geoBase
+codes/convexHull.cpp          template, geoBase
+codes/minkowskiTan.cpp        template, geoBase, convexHull
+codes/halfPlane.cpp           template, geoBase, geoLines
+codes/geoCircles.cpp          template, geoBase
+codes/minEnclCircle.cpp       template, geoBase, geoCircles
+codes/closestPicks.cpp        template, geoBase
 
-# Knowledge & Facts
-codes/mathFacts.txt
-codes/geoFacts.txt
-codes/CPFacts.txt
+# Maths & Formulas
+maths/constants.txt
+maths/OEISTables.txt
+maths/numberTheory.txt
+maths/combinatorics.txt
+maths/geo2D3D.txt
+maths/calculusSeries.txt
+
+# Documents & Playbooks
+documents/flowGraphReductions.txt
+documents/gameTheory.txt
+documents/CPFacts.txt
