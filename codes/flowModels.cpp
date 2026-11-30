@@ -1,9 +1,8 @@
 // Lower-upper flow & max-weight closure; 0-idx.
 // 1-2 MaxFlow calls on n+2 nodes.
-template<class F=Dinic>
 struct LRFlow{
   int n;
-  F flow;
+  Dinic flow;
   vll bal;
   bool bad=0;
   LRFlow(int n=0):n(n),flow(n+2),bal(n){}
@@ -38,11 +37,10 @@ struct LRFlow{
 
 // Max-weight closure (project selection).
 // deps {u,v}: u needs v; returns {val,ids}.
-template<class F=Dinic>
 pair<ll,vi>maxClosure(const vll&wt,
   const vpii&deps){
   int n=sz(wt),src=n,snk=n+1;
-  F flow(n+2);
+  Dinic flow(n+2);
   ll posSum=0;
   for(int i=0; i<n; ++i)
     if(wt[i]>0)

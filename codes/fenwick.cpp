@@ -22,8 +22,8 @@ struct BIT{
   int lowerBound(ll k)const{
     if(k<=0)return 0;
     int pos=0,step=1;
-    while((step<<1)<=n)step<<=1;
-    for(; step>0; step>>=1)
+    while(step*2<=n)step*=2;
+    for(; step>0; step/=2)
       if(pos+step<=n&&bit[pos+step]<k)
         pos+=step,k-=bit[pos];
     return pos;}};

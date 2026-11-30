@@ -21,40 +21,46 @@ tuple<int,int,int,vi>treeDiam(const vvi&adj){
 vi treeCenters(const vvi&adj){
   vi path=get<3>(treeDiam(adj));
   int m=sz(path);
-  if(m&1)return{path[m/2]};
+  if(m%2)return{path[m/2]};
   return{path[m/2-1],path[m/2]};}
 
-// Prefix/suffix reroot DP in O(n) (no inv).
-// merge(a,b): assoc w/ id; lift(dp,u,par).
-template<class T,class Merge,class Lift>
-vector<T>reroot(const vvi&adj,T id,
-  Merge&&merge,Lift&&lift){
+// Subtree DP state for all-pairs dist sum.
+struct Sub{
+  ll sum=0;
+  int cnt=0;
+  Sub lift()const{return{sum+cnt+1,cnt+1};}};
+
+Sub merge(Sub a,Sub b){
+  return{a.sum+b.sum,a.cnt+b.cnt};}
+
+// Sum of dists from each node; O(n) reroot.
+vll rerootDist(const vvi&adj){
   int n=sz(adj);
-  vector<T>down(n,id),ans(n,id);
+  vector<Sub>down(n);
+  vll ans(n);
   auto dfsDown=[&](auto&self,int u,
     int par)->void{
     for(int v:adj[u])if(v!=par){
       self(self,v,u);
-      down[u]=merge(down[u],
-        lift(down[v],v,u));}};
+      down[u]=merge(down[u],down[v].lift());}};
   dfsDown(dfsDown,0,-1);
   auto dfsUp=[&](auto&self,int u,int par,
-    const T&up)->void{
+    Sub up)->void{
     int deg=sz(adj[u]);
-    vector<T>vals(deg),pref(deg+1,id),
-      suff(deg+1,id);
+    vector<Sub>vals(deg),pref(deg+1),
+      suff(deg+1);
     for(int i=0;i<deg;++i){
       int v=adj[u][i];
-      vals[i]=v==par?up:lift(down[v],v,u);
+      vals[i]=v==par?up:down[v].lift();
       pref[i+1]=merge(pref[i],vals[i]);}
-    ans[u]=pref[deg];
+    ans[u]=pref[deg].sum;
     for(int i=deg-1;i>=0;--i)
       suff[i]=merge(vals[i],suff[i+1]);
     for(int i=0;i<deg;++i){
       int v=adj[u][i];
-      if(v!=par)self(self,v,u,lift(merge(
-        pref[i],suff[i+1]),u,v));}};
-  dfsUp(dfsUp,0,-1,id);
+      if(v!=par)self(self,v,u,
+        merge(pref[i],suff[i+1]).lift());}};
+  dfsUp(dfsUp,0,-1,{});
   return ans;}
 
 // Rooted/unrooted O(n) tree hash (splitmix64).

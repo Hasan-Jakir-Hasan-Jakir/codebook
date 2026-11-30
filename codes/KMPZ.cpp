@@ -1,6 +1,6 @@
 // KMP prefix fn, search, automaton & Z-fn.
-// O(n) time/space, O(n*ALPHA) aut; 0-indexed.
-// aut: [BASE,BASE+ALPHA); pi[i]: max border.
+// O(n) time/space, O(n*26) aut; lowercase a-z.
+// pi[i]: max border; aut['a'+c] next state.
 vi prefixFn(const string&s){
   int n=sz(s);
   vi pi(n);
@@ -21,17 +21,16 @@ vi kmp(const string&text,const string&pat){
       res.push_back(i-j+1),j=pi[j-1];}
   return res;}
 
-// aut[i][c]: next state from i on BASE+c.
-vvi kmpAut(const string&s,int ALPHA=26,
-  char BASE='a'){
+// aut[i][c]: next state from i on 'a'+c.
+vvi kmpAut(const string&s){
   int n=sz(s);
   vi pi=prefixFn(s);
-  vvi aut(n+1,vi(ALPHA));
+  vvi aut(n+1,vi(26));
   for(int i=0; i<=n; ++i)
-    for(int c=0; c<ALPHA; ++c)
-      if(i&&(i==n||BASE+c!=s[i]))
+    for(int c=0; c<26; ++c)
+      if(i&&(i==n||'a'+c!=s[i]))
         aut[i][c]=aut[pi[i-1]][c];
-      else aut[i][c]=i+(i<n&&BASE+c==s[i]);
+      else aut[i][c]=i+(i<n&&'a'+c==s[i]);
   return aut;}
 
 // z[0]=0, z[i]=LCP(s, s[i..]).

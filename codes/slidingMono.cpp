@@ -1,27 +1,13 @@
-// Sliding window min/max & monotonic stack.
-// O(n); sliding returns {} if k<=0 or k>n.
+// Sliding window min & monotonic stack.
+// O(n); slidingMin returns {} if k<=0 or k>n.
+// Max: flip >= to <=.
 vll slidingMin(const vll&a,int k){
   int n=sz(a);
   if(k<=0||k>n)return{};
   vll res;
-  res.reserve(n-k+1);
   deque<int>dq;
   for(int i=0;i<n;++i){
     while(sz(dq)&&a[dq.back()]>=a[i])
-      dq.pop_back();
-    dq.push_back(i);
-    if(dq.front()<=i-k)dq.pop_front();
-    if(i>=k-1)res.push_back(a[dq.front()]);}
-  return res;}
-
-vll slidingMax(const vll&a,int k){
-  int n=sz(a);
-  if(k<=0||k>n)return{};
-  vll res;
-  res.reserve(n-k+1);
-  deque<int>dq;
-  for(int i=0;i<n;++i){
-    while(sz(dq)&&a[dq.back()]<=a[i])
       dq.pop_back();
     dq.push_back(i);
     if(dq.front()<=i-k)dq.pop_front();

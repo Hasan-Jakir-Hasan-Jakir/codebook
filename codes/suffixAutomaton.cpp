@@ -1,8 +1,8 @@
-// Suffix Automaton (SAM), [BASE, BASE+ALPHA).
+// Suffix Automaton (SAM) on 'a'..'z'.
 // Time O(n*ALPHA); <= 2n+2 states.
 // Call calcOcc() before count().
-template<int ALPHA=26,char BASE='a'>
 struct SAM{
+  static constexpr int ALPHA=26;
   struct State{
     int len=0,link=-1;
     array<int,ALPHA>nxt;
@@ -11,10 +11,9 @@ struct SAM{
   vector<State>states{1};
   int last=0,maxLen=0;
   SAM(const string&s=""){
-    states.reserve(2*sz(s)+2);
     for(char c:s)extend(c);}
   void extend(char c){
-    int ch=c-BASE,cur=sz(states);
+    int ch=c-'a',cur=sz(states);
     states.emplace_back();
     states[cur].len=states[last].len+1;
     states[cur].occ=1;
@@ -59,14 +58,14 @@ struct SAM{
   ll count(const string&pat)const{
     int u=0;
     for(char c:pat){
-      u=states[u].nxt[c-BASE];
+      u=states[u].nxt[c-'a'];
       if(u==-1)return 0;}
     return states[u].occ;}
   // Longest common substring in O(|str|).
   string lcs(const string&str)const{
     int u=0,curLen=0,best=0,pos=0;
     for(int i=0; i<sz(str); ++i){
-      int ch=str[i]-BASE;
+      int ch=str[i]-'a';
       while(u&&states[u].nxt[ch]==-1)
         u=states[u].link,curLen=states[u].len;
       if(states[u].nxt[ch]!=-1)

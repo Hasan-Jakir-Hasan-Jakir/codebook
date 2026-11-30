@@ -1,6 +1,5 @@
 // 2D line & segment ops; O(1), EPS = 1e-9.
-template<class T>
-bool onSeg(Point<T>p,Point<T>a,Point<T>b){
+bool onSeg(Pt p,Pt a,Pt b){
   return!orient(a,b,p)&&
     sgn(dot(sub(p,a),sub(p,b)))<=0;}
 
@@ -24,9 +23,8 @@ vector<Pt>segInter(Pt a,Pt b,Pt c,Pt d){
   if(onSeg(b,c,d))pts.push_back(b);
   if(onSeg(c,a,b))pts.push_back(c);
   if(onSeg(d,a,b))pts.push_back(d);
-  sort(all(pts),lt<double>);
-  pts.erase(unique(all(pts),eq<double>),
-    pts.end());
+  sort(all(pts),lt);
+  pts.erase(unique(all(pts),eq),pts.end());
   return pts;}
 
 double lineDist(Pt p,Pt a,Pt b){

@@ -15,7 +15,7 @@ struct FastInput{
       pos=0,len=int(fread(buf,1,BUF,fp));
       if(!len)return 0;}
     return buf[pos++];}
-  template<class T>bool read(T&x){
+  bool read(ll&x){
     char c=getCh();
     while(c&&c<=' ')c=getCh();
     if(!c)return 0;
@@ -25,7 +25,7 @@ struct FastInput{
     while(c>='0'&&c<='9')
       val=val*10+(c-'0'),c=getCh();
     // Negate in u128 to avoid signed overflow.
-    x=neg?T(u128(0)-val):T(val);
+    x=neg?ll(u128(0)-val):ll(val);
     return 1;}};
 
 // Reads one i128 from cin; 0 on EOF.

@@ -17,7 +17,6 @@ ll bsgs(ll base,ll rhs,ll mod,ll coef=1){
   if(mod==1||rhs==coef)return 0;
   ll block=sqrtl(mod)+1,cur=rhs;
   unordered_map<ll,ll>baby;
-  baby.reserve(block+1);
   for(ll i=0; i<block; ++i)
     baby[cur]=i,cur=(__int128)cur*base%mod;
   ll step=modPow(base,block,mod);

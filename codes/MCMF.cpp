@@ -14,30 +14,24 @@ struct MCMF{
     if(cost<0)neg=1;
     adj[u].push_back({v,sz(adj[v]),cap,cost});
     adj[v].push_back({u,sz(adj[u])-1,0,-cost});}
-  // Up to maxFlow; stopPos halts if cost>0.
-  pll flow(int s,int t,ll maxFlow=INF,
-    bool stopPos=0){
+  // Min-cost max flow up to maxFlow.
+  pll flow(int s,int t,ll maxFlow=INF){
     fill(all(pot),0);
     if(neg){
-      // SPFA (SLF) initializes potentials.
       fill(all(pot),INF);
       pot[s]=0;
       vi inQue(n);
-      deque<int>que{s};
-      inQue[s]=1;
+      queue<int>que;
+      que.push(s),inQue[s]=1;
       while(sz(que)){
         int u=que.front();
-        que.pop_front(),inQue[u]=0;
+        que.pop(),inQue[u]=0;
         for(auto&e:adj[u])
           if(e.cap>0&&
             pot[u]+e.cost<pot[e.to]){
             pot[e.to]=pot[u]+e.cost;
-            if(!inQue[e.to]){
-              inQue[e.to]=1;
-              if(sz(que)&&
-                pot[e.to]<pot[que.front()])
-                que.push_front(e.to);
-              else que.push_back(e.to);}}}}
+            if(!inQue[e.to])
+              inQue[e.to]=1,que.push(e.to);}}}
     ll totFlow=0,totCost=0;
     while(totFlow<maxFlow){
       fill(all(dist),INF);
@@ -61,7 +55,7 @@ struct MCMF{
       // Update potentials; pot[t] = path cost.
       for(int i=0; i<n; ++i)
         if(dist[i]<INF)pot[i]+=dist[i];
-      if(stopPos&&pot[t]>0)break;
+      // Min-cost flow: break if pot[t]>0.
       ll push=maxFlow-totFlow;
       for(int v=t; v!=s; v=parV[v])
         push=min(push,

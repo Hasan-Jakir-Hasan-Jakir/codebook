@@ -1,17 +1,27 @@
-// Aliens Trick (WQS) & Slope Trick, convex f.
-// O(T log R) Aliens; O(log n) SlopeTrick.
-// Min f(tgt); fn(pen)={min(f(x)+pen*x),maxX}.
-template<class F>
-ll aliens(ll tgt,ll lo,ll hi,F&&fn){
-  ll best=lo;
+// Aliens: max sum of <=k disjoint subarrays.
+// O(n log sum) Aliens; O(log n) SlopeTrick.
+pair<ll,int>solvePen(const vll&arr,ll pen){
+  pair<ll,int>off{0,0},on{-INF,0};
+  for(ll x:arr){
+    pair<ll,int>c1{on.first+x,on.second};
+    pair<ll,int>c2{
+      off.first+x-pen,off.second+1};
+    auto newOn=max(c1,c2);
+    off=max(off,newOn),on=newOn;}
+  return off;}
+
+ll aliensMaxK(const vll&arr,int k){
+  if(k<=0)return 0;
+  ll lo=0,hi=1,best=0;
+  for(ll x:arr)if(x>0)hi+=x;
   while(lo<=hi){
-    ll mid=lo+((hi-lo)>>1);
-    if(fn(mid).second>=tgt)best=mid,lo=mid+1;
+    ll mid=lo+(hi-lo)/2;
+    if(solvePen(arr,mid).second>=k)
+      best=mid,lo=mid+1;
     else hi=mid-1;}
-  return fn(best).first-best*tgt;}
+  return solvePen(arr,best).first+best*k;}
 
 // Piecewise-linear convex f(x) via two heaps.
-// O(n) space; ops O(log n), O(1) shift/min.
 struct SlopeTrick{
   ll minVal=0,offL=0,offR=0;
   priority_queue<ll>pqL;

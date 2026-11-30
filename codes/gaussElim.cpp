@@ -101,9 +101,10 @@ ll detMod(vvll mat,ll mod=MOD){
           mul(fac,mat[i][k],mod),mod);}}
   return res;}
 
-template<size_t N>
-pair<int,bitset<N>>gaussGF2(
-  vector<bitset<N>>mat,vi rhs,int m){
+constexpr int MAXB=512;
+
+pair<int,bitset<MAXB>>gaussGF2(
+  vector<bitset<MAXB>>mat,vi rhs,int m){
   int n=sz(mat),row=0;
   vi where(m,-1);
   for(int col=0; col<m&&row<n; ++col){
@@ -119,7 +120,7 @@ pair<int,bitset<N>>gaussGF2(
     ++row;}
   for(int i=row; i<n; ++i)
     if(rhs[i]&1)return{0,{}};
-  bitset<N>sol;
+  bitset<MAXB>sol;
   for(int i=0; i<m; ++i)
     if(where[i]!=-1)sol[i]=rhs[where[i]]&1;
   return{row<m?2:1,sol};}

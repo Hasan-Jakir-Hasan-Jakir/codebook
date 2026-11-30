@@ -1,6 +1,5 @@
-// Dirichlet prefix, Du/Lucy prime sum, tau.
+// Dirichlet prefix, Lucy prime sum, tau/sigma.
 // Use lim~n^(2/3) in Sieve for O(n^(2/3)) Du.
-// sumPhi/dirMul(g1!=1) need prime MOD.
 struct DirichletPhiMu{
   int lim;
   vll prefMu,prefPhi;
@@ -29,34 +28,6 @@ struct DirichletPhiMu{
       r=n/(n/l);
       res=(res-(r-l+1)%MOD*sumPhi(n/l))%MOD;}
     return memoPhi[n]=res<0?res+MOD:res;}};
-
-// Du: f*g=h; prefF=pref f, sumG/H=pref g/h.
-// Needs prime mod if g1=g(1)!=1.
-template<class SumG,class SumH>
-ll dirMul(ll n,const vll&prefF,SumG&&sumG,
-  SumH&&sumH,unordered_map<ll,ll>&memo,
-  ll g1=1,ll mod=MOD){
-  if(n<sz(prefF))return prefF[n];
-  ll inv=1;
-  if(g1!=1){
-    ll base=g1%mod,exp=mod-2;
-    for(;exp>0;exp>>=1,
-      base=(__int128)base*base%mod)
-      if(exp&1)inv=(__int128)inv*base%mod;}
-  auto calc=[&](auto&self,ll m)->ll{
-    if(m<sz(prefF))return prefF[m];
-    if(auto it=memo.find(m);it!=memo.end())
-      return it->second;
-    ll res=sumH(m)%mod;
-    for(ll l=2,r;l<=m;l=r+1){
-      r=m/(m/l);
-      ll diffG=(sumG(r)-sumG(l-1))%mod;
-      res=(res-(__int128)diffG*
-        self(self,m/l))%mod;}
-    if((res%=mod)<0)res+=mod;
-    if(inv!=1)res=(__int128)res*inv%mod;
-    return memo[m]=res;};
-  return calc(calc,n);}
 
 // Lucy: {pi(n), sum_{p<=n} p % mod}.
 // O(n^(3/4)/log n) time, O(sqrt n) space.

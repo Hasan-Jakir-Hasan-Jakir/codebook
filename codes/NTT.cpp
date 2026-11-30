@@ -1,37 +1,39 @@
 // Number Theoretic Transform & poly mul.
-// O(n log n) time, O(n) space; n=2^k|(M-1).
+// O(n log n) time, O(n) space; n=2^k|(mod-1).
 constexpr ll NTT_MOD=998244353,NTT_G=3;
 
-template<ll M=NTT_MOD,ll G=NTT_G>
-void ntt(vll&a,bool invert=0){
+void ntt(vll&a,bool invert=0,ll mod=NTT_MOD,
+  ll g=NTT_G){
   int n=sz(a);
   for(int i=1,j=0; i<n; ++i){
-    int b=n>>1;
-    for(; j&b; b>>=1)j^=b;
-    j^=b;
+    int bit=n/2;
+    for(; j&bit; bit/=2)j^=bit;
+    j^=bit;
     if(i<j)swap(a[i],a[j]);}
-  for(int l=2; l<=n; l<<=1){
-    ll wStep=pw(G,(M-1)/l,M);
-    if(invert)wStep=inv(wStep,M);
-    for(int i=0; i<n; i+=l){
+  for(int len=2; len<=n; len*=2){
+    ll wStep=pw(g,(mod-1)/len,mod);
+    if(invert)wStep=inv(wStep,mod);
+    for(int i=0; i<n; i+=len){
       ll w=1;
-      for(int j=0; j<l/2; ++j){
-        ll u=a[i+j],v=mul(a[i+j+l/2],w,M);
-        a[i+j]=add(u,v,M);
-        a[i+j+l/2]=sub(u,v,M);
-        w=mul(w,wStep,M);}}}
+      for(int j=0; j<len/2; ++j){
+        ll u=a[i+j];
+        ll v=mul(a[i+j+len/2],w,mod);
+        a[i+j]=add(u,v,mod);
+        a[i+j+len/2]=sub(u,v,mod);
+        w=mul(w,wStep,mod);}}}
   if(invert){
-    ll invN=inv(n,M);
-    for(ll&x:a)x=mul(x,invN,M);}}
+    ll invN=inv(n,mod);
+    for(ll&x:a)x=mul(x,invN,mod);}}
 
-template<ll M=NTT_MOD,ll G=NTT_G>
-vll polyMul(vll a,vll b){
+vll polyMul(vll a,vll b,ll mod=NTT_MOD,
+  ll g=NTT_G){
   if(a.empty()||b.empty())return{};
   int m=sz(a)+sz(b)-1,n=1;
-  while(n<m)n<<=1;
+  while(n<m)n*=2;
   a.resize(n); b.resize(n);
-  ntt<M,G>(a,0); ntt<M,G>(b,0);
-  for(int i=0; i<n; ++i)a[i]=mul(a[i],b[i],M);
-  ntt<M,G>(a,1);
+  ntt(a,0,mod,g); ntt(b,0,mod,g);
+  for(int i=0; i<n; ++i)
+    a[i]=mul(a[i],b[i],mod);
+  ntt(a,1,mod,g);
   a.resize(m);
   return a;}

@@ -9,7 +9,6 @@ pair<vi,vvpii>virtualTree(
   nodes.erase(unique(all(nodes)),end(nodes));
   int k=sz(nodes);
   vi verts=nodes;
-  verts.reserve(2*k);
   // Adjacent tin-sorted pairs give all LCAs.
   for(int i=0;i+1<k;++i)
     verts.push_back(

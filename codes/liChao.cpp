@@ -1,7 +1,7 @@
-// Dynamic Li Chao on [lo,hi]; MIN=1 min,0 max
-// Line/qry O(log d), seg O(log^2 d)
-// d=hi-lo+1; empty returns +/-INF.
-template<bool MIN=1>struct LiChao{
+// Dynamic min Li Chao tree on [lo,hi].
+// Line/qry O(log d), seg O(log^2 d).
+// Empty returns INF; d=hi-lo+1.
+struct LiChao{
   struct Line{
     ll m=0,b=0;
     bool used=0;
@@ -11,26 +11,26 @@ template<bool MIN=1>struct LiChao{
     int left=0,right=0;};
   ll lo,hi;
   vector<Node>tree={{},{}};
-  LiChao(ll lo,ll hi,int cap=0):lo(lo),hi(hi){
-    if(cap>0)tree.reserve(cap+2);}
-  bool better(ll a,ll b)const{
-    return MIN?a<b:a>b;}
-  int child(int u,bool right){
-    if(int v=right?tree[u].right:tree[u].left)
-      return v;
-    tree.push_back({});
-    return(right?tree[u].right:tree[u].left)
-      =sz(tree)-1;}
+  LiChao(ll lo,ll hi):lo(lo),hi(hi){}
+  // Max: flip < to > and INF to -INF.
+  static bool better(ll a,ll b){return a<b;}
   void addLine(ll m,ll b){
     addLine(1,lo,hi,{m,b,1});}
   void addSeg(ll m,ll b,ll ql,ll qr){
     ql=max(ql,lo),qr=min(qr,hi);
     if(ql<=qr)addSeg(1,lo,hi,ql,qr,{m,b,1});}
   ll qry(ll x)const{return qry(1,lo,hi,x);}
+  private:
+  int child(int u,bool right){
+    if(int v=right?tree[u].right:tree[u].left)
+      return v;
+    tree.push_back({});
+    return(right?tree[u].right:tree[u].left)
+      =sz(tree)-1;}
   void addLine(int u,ll l,ll r,Line cand){
     if(!tree[u].line.used){
       tree[u].line=cand;return;}
-    ll mid=l+((r-l)>>1);
+    ll mid=l+(r-l)/2;
     bool winL=better(cand.eval(l),
       tree[u].line.eval(l));
     bool winM=better(cand.eval(mid),
@@ -45,16 +45,16 @@ template<bool MIN=1>struct LiChao{
     Line cand){
     if(ql<=l&&r<=qr){
       addLine(u,l,r,cand);return;}
-    ll mid=l+((r-l)>>1);
+    ll mid=l+(r-l)/2;
     if(ql<=mid)
       addSeg(child(u,0),l,mid,ql,qr,cand);
     if(qr>mid)
       addSeg(child(u,1),mid+1,r,ql,qr,cand);}
   ll qry(int u,ll l,ll r,ll x)const{
     ll best=tree[u].line.used?
-      tree[u].line.eval(x):(MIN?INF:-INF);
+      tree[u].line.eval(x):INF;
     if(l==r)return best;
-    ll mid=l+((r-l)>>1);
+    ll mid=l+(r-l)/2;
     int v=x<=mid?tree[u].left:tree[u].right;
     if(!v)return best;
     ll sub=x<=mid?qry(v,l,mid,x):

@@ -17,7 +17,7 @@ vector<Pt>halfPlaneInter(
   sort(all(planes),
     [](const HalfPlane&a,const HalfPlane&b){
       Pt dirA=a.dir(),dirB=b.dir();
-      bool upA=upper(dirA),upB=upper(dirB);
+      bool upA=dirA.upper(),upB=dirB.upper();
       if(upA!=upB)return upA;
       int cr=sgn(cross(dirA,dirB));
       return cr?cr>0:
@@ -25,11 +25,12 @@ vector<Pt>halfPlaneInter(
   auto inter=[](HalfPlane a,HalfPlane b){
     return lineInter(a.a,a.b,b.a,b.b).second;};
   deque<HalfPlane>dq;
-  for(int i=0;i<sz(planes);++i){
+  for(int i=0; i<sz(planes); ++i){
     HalfPlane cur=planes[i];
     Pt dir=cur.dir();
     // Keep tightest among parallel planes.
-    if(i&&upper(dir)==upper(planes[i-1].dir())&&
+    if(i&&
+      dir.upper()==planes[i-1].dir().upper()&&
       !sgn(cross(dir,planes[i-1].dir())))
       continue;
     while(sz(dq)>=2&&
@@ -53,7 +54,7 @@ vector<Pt>halfPlaneInter(
   if(sz(dq)<3)return{};
   vector<Pt>poly;
   int m=sz(dq);
-  for(int i=0;i<m;++i){
+  for(int i=0; i<m; ++i){
     HalfPlane cur=dq[i],nxt=dq[(i+1)%m];
     if(sgn(cross(cur.dir(),nxt.dir()))<=0)
       return{};

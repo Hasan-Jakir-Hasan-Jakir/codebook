@@ -3,81 +3,55 @@
 constexpr double EPS=1e-9;
 constexpr double PI=3.14159265358979323846;
 int sgn(double x){return(x>EPS)-(x<-EPS);}
-int sgn(ll x){return(x>0)-(x<0);}
 
-template<class T>struct Point{
-  T x=0,y=0;
-  Point(T x=0,T y=0):x(x),y(y){}
-  Point scale(T k)const{return{x*k,y*k};}
-  Point perp()const{return{-y,x};}
-  Point neg()const{return{-x,-y};}
-  T norm()const{return x*x+y*y;}
-  double len()const{
-    return sqrt(double(norm()));}
-  double ang()const{
-    return atan2(double(y),double(x));}
-  Point<double>unit()const{
-    double d=len(); return{x/d,y/d};}
-  Point<double>rot(double a)const{
+struct Pt{
+  double x=0,y=0;
+  Pt(double x=0,double y=0):x(x),y(y){}
+  Pt scale(double k)const{return{x*k,y*k};}
+  Pt perp()const{return{-y,x};}
+  Pt neg()const{return{-x,-y};}
+  double norm()const{return x*x+y*y;}
+  double len()const{return sqrt(norm());}
+  double ang()const{return atan2(y,x);}
+  Pt unit()const{return scale(1.0/len());}
+  Pt rot(double a)const{
     double c=cos(a),s=sin(a);
-    return{x*c-y*s,x*s+y*c};}};
-using Pt=Point<double>;
-using Pi=Point<ll>;
+    return{x*c-y*s,x*s+y*c};}
+  bool upper()const{
+    return sgn(y)>0||(!sgn(y)&&sgn(x)>0);}};
 
-template<class T>
-Point<T>add(Point<T>a,Point<T>b){
-  return{a.x+b.x,a.y+b.y};}
+Pt add(Pt a,Pt b){return{a.x+b.x,a.y+b.y};}
 
-template<class T>
-Point<T>sub(Point<T>a,Point<T>b){
-  return{a.x-b.x,a.y-b.y};}
+Pt sub(Pt a,Pt b){return{a.x-b.x,a.y-b.y};}
 
-template<class T>
-T dot(Point<T>a,Point<T>b){
-  return a.x*b.x+a.y*b.y;}
+double dot(Pt a,Pt b){return a.x*b.x+a.y*b.y;}
 
-template<class T>
-T cross(Point<T>a,Point<T>b){
+double cross(Pt a,Pt b){
   return a.x*b.y-a.y*b.x;}
 
-template<class T>
-T cross(Point<T>o,Point<T>a,Point<T>b){
+double cross(Pt o,Pt a,Pt b){
   return cross(sub(a,o),sub(b,o));}
 
-template<class T>
-double dist(Point<T>a,Point<T>b){
-  return sub(a,b).len();}
+double dist(Pt a,Pt b){return sub(a,b).len();}
 
-template<class T>
-bool eq(Point<T>a,Point<T>b){
-  if constexpr(is_floating_point_v<T>)
-    return!sgn(a.x-b.x)&&!sgn(a.y-b.y);
-  else return a.x==b.x&&a.y==b.y;}
+bool eq(Pt a,Pt b){
+  return!sgn(a.x-b.x)&&!sgn(a.y-b.y);}
 
-template<class T>
-bool lt(Point<T>a,Point<T>b){
-  if constexpr(is_floating_point_v<T>)
-    return sgn(a.x-b.x)?a.x<b.x:sgn(a.y-b.y)<0;
-  else return tie(a.x,a.y)<tie(b.x,b.y);}
+bool lt(Pt a,Pt b){
+  return sgn(a.x-b.x)?a.x<b.x:sgn(a.y-b.y)<0;}
 
-template<class T>
-int orient(Point<T>a,Point<T>b,Point<T>c){
+int orient(Pt a,Pt b,Pt c){
   return sgn(cross(a,b,c));}
 
-template<class T>bool upper(Point<T>p){
-  return sgn(p.y)>0||(!sgn(p.y)&&sgn(p.x)>0);}
-
 // CCW sort around orig from +x; orig first.
-template<class T>
-void polarSort(vector<Point<T>>&pts,
-  Point<T>orig={}){
-  sort(all(pts),[&](Point<T>a,Point<T>b){
+void polarSort(vector<Pt>&pts,Pt orig={}){
+  sort(all(pts),[&](Pt a,Pt b){
     a=sub(a,orig),b=sub(b,orig);
     bool zeroA=!sgn(a.x)&&!sgn(a.y);
     bool zeroB=!sgn(b.x)&&!sgn(b.y);
     if(zeroA!=zeroB)return zeroA;
     if(zeroA)return false;
-    bool upA=upper(a),upB=upper(b);
+    bool upA=a.upper(),upB=b.upper();
     if(upA!=upB)return upA;
     int cr=sgn(cross(a,b));
     return cr?cr>0:a.norm()<b.norm();});}

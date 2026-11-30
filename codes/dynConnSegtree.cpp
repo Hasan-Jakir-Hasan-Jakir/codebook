@@ -11,23 +11,26 @@ struct DynConn{
     if(ql<=l&&r<=qr){
       tree[node].push_back(e);
       return;}
-    int mid=(l+r)>>1;
-    upd(node<<1,l,mid,ql,qr,e);
-    upd(node<<1|1,mid,r,ql,qr,e);}
+    int mid=(l+r)/2;
+    upd(2*node,l,mid,ql,qr,e);
+    upd(2*node+1,mid,r,ql,qr,e);}
   void add(int l,int r,int u,int v){
     if(l<r)upd(1,0,q,l,r,{u,v});}
-  template<class F>
   void dfs(int node,int l,int r,RollbackDSU&dsu,
-    F&fn){
+    vi&ans){
     int snapSz=dsu.snap();
     for(auto[a,b]:tree[node])dsu.unite(a,b);
-    if(r-l==1)fn(l,dsu);
+    if(r-l==1){
+      // Answer custom queries at time l here.
+      ans[l]=dsu.comps;}
     else{
-      int mid=(l+r)>>1;
-      dfs(node<<1,l,mid,dsu,fn);
-      dfs(node<<1|1,mid,r,dsu,fn);}
+      int mid=(l+r)/2;
+      dfs(2*node,l,mid,dsu,ans);
+      dfs(2*node+1,mid,r,dsu,ans);}
     dsu.rollback(snapSz);}
-  template<class F>
-  void solve(F&&fn){
+  vi solve(){
+    vi ans(q);
+    if(!q)return ans;
     RollbackDSU dsu(n);
-    dfs(1,0,q,dsu,fn);}};
+    dfs(1,0,q,dsu,ans);
+    return ans;}};

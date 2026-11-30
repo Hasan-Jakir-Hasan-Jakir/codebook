@@ -1,27 +1,22 @@
-// Bottom-up iterative segment tree.
+// Bottom-up iterative segtree (point upd, sum).
 // O(N) build, O(log N) upd/qry; O(N) space.
-// 0-indexed [l, r); merge assoc with id.
-template<class T=ll,class F=plus<T>>
+// 0-indexed [l, r); edit ID & merge to adapt.
 struct Seg{
+  static constexpr ll ID=0;
+  static ll merge(ll a,ll b){return a+b;}
   int n=0;
-  T id{};
-  F merge{};
-  vector<T>tree;
-  Seg(int n=0,T id=T{},F merge=F{}):
-    n(n),id(id),merge(merge),tree(2*n,id){}
-  Seg(const vector<T>&a,T id=T{},F merge=F{}):
-    n(sz(a)),id(id),merge(merge),tree(2*n,id){
+  vll tree;
+  Seg(){}
+  Seg(const vll&a):n(sz(a)),tree(2*n,ID){
     for(int i=0; i<n; ++i)tree[n+i]=a[i];
     for(int i=n-1; i>0; --i)
-      tree[i]=merge(tree[i<<1],tree[i<<1|1]);}
-  void upd(int i,const T&v){
-    for(tree[i+=n]=v; i>>=1;)
-      tree[i]=merge(tree[i<<1],tree[i<<1|1]);}
-  T get(int i)const{return tree[i+n];}
-  // Folds [l, r); supports non-comm merge.
-  T qry(int l,int r)const{
-    T resL=id,resR=id;
-    for(l+=n,r+=n; l<r; l>>=1,r>>=1){
-      if(l&1)resL=merge(resL,tree[l++]);
-      if(r&1)resR=merge(tree[--r],resR);}
+      tree[i]=merge(tree[2*i],tree[2*i+1]);}
+  void upd(int i,ll v){
+    for(tree[i+=n]=v; i/=2;)
+      tree[i]=merge(tree[2*i],tree[2*i+1]);}
+  ll qry(int l,int r)const{
+    ll resL=ID,resR=ID;
+    for(l+=n,r+=n; l<r; l/=2,r/=2){
+      if(l%2)resL=merge(resL,tree[l++]);
+      if(r%2)resR=merge(tree[--r],resR);}
     return merge(resL,resR);}};

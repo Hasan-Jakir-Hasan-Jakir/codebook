@@ -24,15 +24,13 @@ struct Comb{
     return mul(fac[n],ifac[n-r],mod);}
   ll starsBars(int n,int k)const{
     if(!n&&!k)return 1%mod;
-    return n<=0||k<0?0:nCr(n+k-1,k);}};
-
-ll lucas(ll n,ll r,const Comb&comb){
-  if(r<0||r>n)return 0;
-  ll res=1%comb.mod;
-  for(; n||r; n/=comb.mod,r/=comb.mod)
-    res=mul(res,comb.nCr(n%comb.mod,r%comb.mod),
-      comb.mod);
-  return res;}
+    return n<=0||k<0?0:nCr(n+k-1,k);}
+  ll lucas(ll n,ll r)const{
+    if(r<0||r>n)return 0;
+    ll res=1%mod;
+    for(; n||r; n/=mod,r/=mod)
+      res=mul(res,nCr(n%mod,r%mod),mod);
+    return res;}};
 
 ll lucas(ll n,ll r,ll mod){
   if(r<0||r>n)return 0;

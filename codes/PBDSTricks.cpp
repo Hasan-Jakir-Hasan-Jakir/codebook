@@ -5,26 +5,28 @@
 using namespace __gnu_pbds;
 
 // order_of_key(x): #<x; find_by_order(k): kth.
-template<class T>
-using oset=tree<T,null_type,less<T>,rb_tree_tag,
+using oset=tree<ll,null_type,less<ll>,
+  rb_tree_tag,
   tree_order_statistics_node_update>;
 
-// <=2e9 inserts.
-template<class T>
+using pmset=tree<pll,null_type,less<pll>,
+  rb_tree_tag,
+  tree_order_statistics_node_update>;
+
 struct OrdMset{
-  oset<pair<T,int>>os;
-  int uid=0;
-  void insert(const T&x){os.insert({x,uid++});}
-  bool erase(const T&x){
+  pmset os;
+  ll uid=0;
+  void insert(ll x){os.insert({x,uid++});}
+  bool erase(ll x){
     auto it=os.lower_bound({x,-1});
     if(it==os.end()||it->first!=x)return 0;
     os.erase(it);
     return 1;}
-  int ord(const T&x)const{
+  int ord(ll x)const{
     return os.order_of_key({x,-1});}
-  const T&kth(int k)const{
+  ll kth(int k)const{
     return os.find_by_order(k)->first;}
-  int count(const T&x)const{
+  int count(ll x)const{
     return os.order_of_key({x,uid})
       -os.order_of_key({x,-1});}
   int size()const{return sz(os);}

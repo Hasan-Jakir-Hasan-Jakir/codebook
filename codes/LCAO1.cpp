@@ -4,28 +4,27 @@
 struct LCAO1{
   int n=0;
   vi tin,dep;
-  RMQ<pii>rmq;
+  RMQ rmq;
   LCAO1(const vvi&adj={},int root=0){
     build(adj,root);}
   void build(const vvi&adj,int root=0){
     if(!(n=sz(adj)))return;
     tin=dep=vi(n,0);
-    vpii tour;
-    tour.reserve(2*n-1);
-    // Record u on entry and after each child.
-    auto dfs=[&](auto&self,int u,int par)->void{
+    vll tour;
+    // Pack (dep[u], u) as ll(dep[u])*n + u.
+    auto dfs=[&](auto&self,int u,int p)->void{
       tin[u]=sz(tour);
-      tour.push_back({dep[u],u});
+      tour.push_back(ll(dep[u])*n+u);
       for(int v:adj[u])
-        if(v!=par){
+        if(v!=p){
           dep[v]=dep[u]+1;
           self(self,v,u);
-          tour.push_back({dep[u],u});}};
+          tour.push_back(ll(dep[u])*n+u);}};
     dfs(dfs,root,root);
-    rmq.init(tour);}
+    rmq=RMQ(tour);}
   int lca(int u,int v)const{
     int l=tin[u],r=tin[v];
     if(l>r)swap(l,r);
-    return rmq.qry(l,r+1).second;}
+    return int(rmq.qry(l,r+1)%n);}
   int dist(int u,int v)const{
     return dep[u]+dep[v]-2*dep[lca(u,v)];}};

@@ -8,15 +8,14 @@ vll convMod(vll a,vll b,ll mod){
   for(ll&x:b)x=norm(x,mod);
   constexpr ll M1=998244353,M2=167772161,
     M3=469762049;
-  auto mulMod=[&](auto tag){
-    constexpr ll M=decltype(tag)::value;
+  auto mulMod=[&](ll p){
     vll x(sz(a)),y(sz(b));
-    for(int i=0; i<sz(a); ++i)x[i]=a[i]%M;
-    for(int i=0; i<sz(b); ++i)y[i]=b[i]%M;
-    return polyMul<M,3>(move(x),move(y));};
-  auto c1=mulMod(integral_constant<ll,M1>{});
-  auto c2=mulMod(integral_constant<ll,M2>{});
-  auto c3=mulMod(integral_constant<ll,M3>{});
+    for(int i=0; i<sz(a); ++i)x[i]=a[i]%p;
+    for(int i=0; i<sz(b); ++i)y[i]=b[i]%p;
+    return polyMul(move(x),move(y),p,3);};
+  auto c1=mulMod(M1);
+  auto c2=mulMod(M2);
+  auto c3=mulMod(M3);
   ll inv12=inv(M1,M2);
   ll inv123=inv(mul(M1,M2,M3),M3);
   ll mod12=mul(M1,M2,mod);

@@ -1,8 +1,8 @@
-// Palindromic tree on [BASE, BASE+ALPHA).
+// Palindromic tree (Eertree) on 'a'..'z'.
 // Time O(n), Space O(n*ALPHA); <= n+2 nodes.
 // Roots: 0 (len=-1, odd) and 1 (len=0, even).
-template<int ALPHA=26,char BASE='a'>
 struct Eertree{
+  static constexpr int ALPHA=26;
   struct Node{
     int len=0,link=0;
     ll cnt=0;
@@ -28,7 +28,7 @@ struct Eertree{
   // Appends ch; true if new distinct pal added.
   bool extend(char ch){
     s.push_back(ch);
-    int c=ch-BASE,cur=getLink(last);
+    int c=ch-'a',cur=getLink(last);
     bool isNew=!tree[cur].nxt[c];
     if(isNew){
       int u=sz(tree);
@@ -43,5 +43,5 @@ struct Eertree{
   int distinct()const{return sz(tree)-2;}
   // Propagates cnt to links (call once).
   void calcOcc(){
-    for(int i=sz(tree)-1;i>=2;--i)
+    for(int i=sz(tree)-1; i>=2; --i)
       tree[tree[i].link].cnt+=tree[i].cnt;}};

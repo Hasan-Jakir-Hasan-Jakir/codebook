@@ -3,8 +3,8 @@
 // |a|=2^k; XOR invert needs gcd(n,mod)==1.
 void fwhtXor(vll&a,bool invert=0,ll mod=MOD){
   int n=sz(a);
-  for(int len=1; len<n; len<<=1)
-    for(int i=0; i<n; i+=len<<1)
+  for(int len=1; len<n; len*=2)
+    for(int i=0; i<n; i+=len*2)
       for(int j=0; j<len; ++j){
         ll x=a[i+j],y=a[i+j+len];
         a[i+j]=add(x,y,mod);
@@ -15,8 +15,8 @@ void fwhtXor(vll&a,bool invert=0,ll mod=MOD){
 
 void fwhtAnd(vll&a,bool invert=0,ll mod=MOD){
   int n=sz(a);
-  for(int len=1; len<n; len<<=1)
-    for(int i=0; i<n; i+=len<<1)
+  for(int len=1; len<n; len*=2)
+    for(int i=0; i<n; i+=len*2)
       for(int j=0; j<len; ++j){
         ll x=a[i+j],y=a[i+j+len];
         a[i+j]=invert?sub(x,y,mod)
@@ -24,40 +24,31 @@ void fwhtAnd(vll&a,bool invert=0,ll mod=MOD){
 
 void fwhtOr(vll&a,bool invert=0,ll mod=MOD){
   int n=sz(a);
-  for(int len=1; len<n; len<<=1)
-    for(int i=0; i<n; i+=len<<1)
+  for(int len=1; len<n; len*=2)
+    for(int i=0; i<n; i+=len*2)
       for(int j=0; j<len; ++j){
         ll x=a[i+j],y=a[i+j+len];
         a[i+j+len]=invert?sub(y,x,mod)
           :add(x,y,mod);}}
 
-template<class F>
-vll fwhtConv(vll a,vll b,F fn,ll mod=MOD){
+// AND/OR: swap fwhtXor for fwhtAnd/fwhtOr.
+vll convXor(vll a,vll b,ll mod=MOD){
   if(a.empty()||b.empty())return{};
   int n=1;
-  while(n<max(sz(a),sz(b)))n<<=1;
-  a.resize(n);b.resize(n);
-  fn(a,0,mod);fn(b,0,mod);
+  while(n<max(sz(a),sz(b)))n*=2;
+  a.resize(n); b.resize(n);
+  fwhtXor(a,0,mod); fwhtXor(b,0,mod);
   for(int i=0; i<n; ++i)
     a[i]=mul(a[i],b[i],mod);
-  fn(a,1,mod);
+  fwhtXor(a,1,mod);
   return a;}
 
-vll convXor(vll a,vll b,ll mod=MOD){
-  return fwhtConv(move(a),move(b),fwhtXor,mod);}
-
-vll convAnd(vll a,vll b,ll mod=MOD){
-  return fwhtConv(move(a),move(b),fwhtAnd,mod);}
-
-vll convOr(vll a,vll b,ll mod=MOD){
-  return fwhtConv(move(a),move(b),fwhtOr,mod);}
-
-// c[s] = sum_{t<=s} a[t]*b[s^t]; pads to 2^k.
+// c[s] = sum_{t sub s} a[t]*b[s^t]; pads 2^k.
 vll subsetConv(const vll&a,const vll&b,
   ll mod=MOD){
   if(a.empty()||b.empty())return{};
   int n=1,bits=0;
-  while(n<max(sz(a),sz(b)))n<<=1,++bits;
+  while(n<max(sz(a),sz(b)))n*=2,++bits;
   vvll hatA(bits+1,vll(n)),hatB=hatA,hatC=hatA;
   for(int i=0; i<sz(a); ++i)
     hatA[__builtin_popcount(i)][i]=a[i];

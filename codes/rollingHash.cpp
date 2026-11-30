@@ -39,7 +39,7 @@ int lcp(const Hash&a,int i,
   const Hash&b,int j){
   int lo=0,hi=min(sz(a.h1)-1-i,sz(b.h1)-1-j);
   while(lo<hi){
-    int mid=(lo+hi+1)>>1;
+    int mid=(lo+hi+1)/2;
     if(a.get(i,i+mid)==b.get(j,j+mid))lo=mid;
     else hi=mid-1;}
   return lo;}
