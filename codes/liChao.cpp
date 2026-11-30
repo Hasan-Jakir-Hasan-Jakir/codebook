@@ -1,91 +1,62 @@
-template<bool MIN_QUERY=true>
-struct LiChao{
+// Dynamic Li Chao on [lo,hi]; MIN=1 min,0 max
+// Line/qry O(log d), seg O(log^2 d)
+// d=hi-lo+1; empty returns +/-INF.
+template<bool MIN=1>struct LiChao{
   struct Line{
-    i64 m=0,b=0;
-    bool has=false;
-
-    i64 eval(i64 x)const{return m*x+b;}};
-  struct Node{Line ln; int l=0,r=0;};
-  i64 lo,hi;
-  vector<Node>tr;
-
-  LiChao(i64 lo,i64 hi,
-    int reserve_nodes=0):lo(lo),hi(hi){
-    if(reserve_nodes>0)
-      tr.reserve(reserve_nodes+1);
-    tr.push_back(Node{});}
-
-  static bool better(i64 a,i64 b){
-    return MIN_QUERY?(a<b):(a>b);}
-
-  void add_line(i64 m,i64 b){
-    if(tr.size()==1)tr.push_back(Node{});
-    add_line(1,lo,hi,Line{m,b,true});}
-  // Adds segment y = m*x + b on [ql, qr]
-  // inclusive.
-
-  void add_segment(i64 m,i64 b,i64 ql,i64 qr){
+    ll m=0,b=0;
+    bool used=0;
+    ll eval(ll x)const{return m*x+b;}};
+  struct Node{
+    Line line;
+    int left=0,right=0;};
+  ll lo,hi;
+  vector<Node>tree={{},{}};
+  LiChao(ll lo,ll hi,int cap=0):lo(lo),hi(hi){
+    if(cap>0)tree.reserve(cap+2);}
+  bool better(ll a,ll b)const{
+    return MIN?a<b:a>b;}
+  int child(int u,bool right){
+    if(int v=right?tree[u].right:tree[u].left)
+      return v;
+    tree.push_back({});
+    return(right?tree[u].right:tree[u].left)
+      =sz(tree)-1;}
+  void addLine(ll m,ll b){
+    addLine(1,lo,hi,{m,b,1});}
+  void addSeg(ll m,ll b,ll ql,ll qr){
     ql=max(ql,lo),qr=min(qr,hi);
-    if(ql>qr)return;
-    if(tr.size()==1)tr.push_back(Node{});
-    add_seg(1,lo,hi,ql,qr,Line{m,b,true});}
-
-  i64 query(i64 x)const{
-    if(tr.size()<=1)return MIN_QUERY?INF:-INF;
-    return query(1,lo,hi,x);}
-  private:
-
-  int new_node(){
-    tr.push_back(Node{});
-    return static_cast<int>(tr.size())-1;}
-
-  void add_line(int u,i64 l,i64 r,Line nw){
-    if(!tr[u].ln.has){
-      tr[u].ln=nw;
-      return;}
-    i64 m=l+((r-l)>>1);
-    bool lef=better(nw.eval(l),
-      tr[u].ln.eval(l));
-    bool mid=better(nw.eval(m),
-      tr[u].ln.eval(m));
-    if(mid)swap(tr[u].ln,nw);
+    if(ql<=qr)addSeg(1,lo,hi,ql,qr,{m,b,1});}
+  ll qry(ll x)const{return qry(1,lo,hi,x);}
+  void addLine(int u,ll l,ll r,Line cand){
+    if(!tree[u].line.used){
+      tree[u].line=cand;return;}
+    ll mid=l+((r-l)>>1);
+    bool winL=better(cand.eval(l),
+      tree[u].line.eval(l));
+    bool winM=better(cand.eval(mid),
+      tree[u].line.eval(mid));
+    // Keep mid winner; push loser where wins
+    if(winM)swap(tree[u].line,cand);
     if(l==r)return;
-    if(lef!=mid){
-      if(!tr[u].l){
-        int c=new_node();
-        tr[u].l=c;}
-      add_line(tr[u].l,l,m,nw);
-    }else{
-      if(!tr[u].r){
-        int c=new_node();
-        tr[u].r=c;}
-      add_line(tr[u].r,m+1,r,nw);}}
-
-  void add_seg(int u,i64 l,i64 r,i64 ql,i64 qr,
-    Line nw){
+    if(winL!=winM)
+      addLine(child(u,0),l,mid,cand);
+    else addLine(child(u,1),mid+1,r,cand);}
+  void addSeg(int u,ll l,ll r,ll ql,ll qr,
+    Line cand){
     if(ql<=l&&r<=qr){
-      add_line(u,l,r,nw);
-      return;}
-    i64 m=l+((r-l)>>1);
-    if(ql<=m){
-      if(!tr[u].l){
-        int c=new_node();
-        tr[u].l=c;}
-      add_seg(tr[u].l,l,m,ql,qr,nw);}
-    if(qr>m){
-      if(!tr[u].r){
-        int c=new_node();
-        tr[u].r=c;}
-      add_seg(tr[u].r,m+1,r,ql,qr,nw);}}
-
-  i64 query(int u,i64 l,i64 r,i64 x)const{
-    i64 res=
-      tr[u].ln.has?tr[u].ln.eval(x):
-      (MIN_QUERY?INF:-INF);
-    if(l==r)return res;
-    i64 m=l+((r-l)>>1);
-    i64 sub=(x<=m)?(tr[u].l?query(tr[u].l,l,m,
-      x):(MIN_QUERY?INF:-INF)):
-      (tr[u].r?query(tr[u].r,m+1,r,
-      x):(MIN_QUERY?INF:-INF));
-    return better(sub,res)?sub:res;}};
+      addLine(u,l,r,cand);return;}
+    ll mid=l+((r-l)>>1);
+    if(ql<=mid)
+      addSeg(child(u,0),l,mid,ql,qr,cand);
+    if(qr>mid)
+      addSeg(child(u,1),mid+1,r,ql,qr,cand);}
+  ll qry(int u,ll l,ll r,ll x)const{
+    ll best=tree[u].line.used?
+      tree[u].line.eval(x):(MIN?INF:-INF);
+    if(l==r)return best;
+    ll mid=l+((r-l)>>1);
+    int v=x<=mid?tree[u].left:tree[u].right;
+    if(!v)return best;
+    ll sub=x<=mid?qry(v,l,mid,x):
+      qry(v,mid+1,r,x);
+    return better(sub,best)?sub:best;}};

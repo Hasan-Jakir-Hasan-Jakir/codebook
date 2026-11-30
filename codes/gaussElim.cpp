@@ -1,224 +1,125 @@
-// Returns {sols, x} where sols = 0 (none), 1
-// (unique), 2 (infinite).
-
-inline pair<int,
-  vd>gauss_double(vector<vd>a,vd b){
-  int n=static_cast<int>(a.size());
-  if(n==0)return{1,{}};
-  int m=static_cast<int>(a[0].size());
-  if(m==0){
-    for(int i=0; i<n; ++i)
-      if(abs(b[i])>1e-9)return{0,{}};
-    return{1,{}};}
+// Gauss elim: double, prime mod, and GF(2).
+// O(n*m*min(n,m)), GF(2) O(n*m*N/w).
+// Free vars=0; sols: 0 none, 1 uniq, 2 inf.
+pair<int,vd>gauss(vector<vd>mat,vd rhs){
+  int n=sz(mat),m=n?sz(mat[0]):0,row=0;
   vi where(m,-1);
-  int row=0;
   for(int col=0; col<m&&row<n; ++col){
-    int sel=row;
+    int piv=row;
     for(int i=row; i<n; ++i)
-      if(abs(a[i][col])>abs(a[sel][col]))sel=i;
-    if(abs(a[sel][col])<1e-11)continue;
-    swap(a[sel],a[row]);
-    swap(b[sel],b[row]);
+      if(abs(mat[i][col])>abs(mat[piv][col]))
+        piv=i;
+    if(abs(mat[piv][col])<1e-11)continue;
+    swap(mat[piv],mat[row]);
+    swap(rhs[piv],rhs[row]);
     where[col]=row;
-    for(int i=0; i<n; ++i){
-      if(i==row)continue;
-      double c=a[i][col]/a[row][col];
+    for(int i=0; i<n; ++i)if(i!=row){
+      double fac=mat[i][col]/mat[row][col];
       for(int j=col; j<m; ++j)
-        a[i][j]-=c*a[row][j];
-      b[i]-=c*b[row];}
+        mat[i][j]-=fac*mat[row][j];
+      rhs[i]-=fac*rhs[row];}
     ++row;}
-  vd x(m,0.0);
-  for(int i=0; i<m; ++i)
-    if(where[i]!=-1)
-      x[i]=b[where[i]]/a[where[i]][i];
+  vd sol(m);
+  for(int i=0; i<m; ++i)if(where[i]!=-1)
+    sol[i]=rhs[where[i]]/mat[where[i]][i];
   for(int i=0; i<n; ++i){
     double sum=0;
-    for(int j=0; j<m; ++j)sum+=a[i][j]*x[j];
-    if(abs(sum-b[i])>1e-9)return{0,{}};}
-  for(int i=0; i<m; ++i)
-    if(where[i]==-1)return{2,x};
-  return{1,x};}
+    for(int j=0; j<m; ++j)
+      sum+=mat[i][j]*sol[j];
+    if(abs(sum-rhs[i])>1e-9)return{0,{}};}
+  return{row<m?2:1,sol};}
 
-inline double det_double(vector<vd>a){
-  int n=static_cast<int>(a.size());
-  double det=1.0;
+double det(vector<vd>mat){
+  int n=sz(mat);
+  double res=1;
   for(int i=0; i<n; ++i){
-    int sel=i;
+    int piv=i;
     for(int j=i+1; j<n; ++j)
-      if(abs(a[j][i])>abs(a[sel][i]))sel=j;
-    if(abs(a[sel][i])<1e-11)return 0.0;
-    if(sel!=i){
-      swap(a[i],a[sel]);
-      det=-det;}
-    det*=a[i][i];
+      if(abs(mat[j][i])>abs(mat[piv][i]))
+        piv=j;
+    if(abs(mat[piv][i])<1e-11)return 0;
+    if(piv!=i)swap(mat[i],mat[piv]),res=-res;
+    res*=mat[i][i];
     for(int j=i+1; j<n; ++j){
-      double f=a[j][i]/a[i][i];
+      double fac=mat[j][i]/mat[i][i];
       for(int k=i; k<n; ++k)
-        a[j][k]-=f*a[i][k];}}
-  return det;}
+        mat[j][k]-=fac*mat[i][k];}}
+  return res;}
 
-inline i64 gauss_pow(i64 a,i64 e,i64 mod){
-  i64 r=1%mod;
-  a=(a%mod+mod)%mod;
-  while(e>0){
-    if(e&1)
-      r=static_cast<i64>(__int128_t(r)*a%mod);
-    a=static_cast<i64>(__int128_t(a)*a%mod);
-    e>>=1;}
-  return r;}
-// Returns {sols, x} mod prime `mod`: sols = 0
-// (none), 1 (unique), 2 (infinite).
-
-inline pair<int,
-  v64>gauss_mod(vv64 a,v64 b,i64 mod=MOD){
-  int n=static_cast<int>(a.size());
-  if(n==0)return{1,{}};
-  int m=static_cast<int>(a[0].size());
+pair<int,vll>gaussMod(
+  vvll mat,vll rhs,ll mod=MOD){
+  int n=sz(mat),m=n?sz(mat[0]):0,row=0;
   for(int i=0; i<n; ++i){
-    b[i]=(b[i]%mod+mod)%mod;
-    for(int j=0; j<m; ++j)
-      a[i][j]=(a[i][j]%mod+mod)%mod;}
-  if(m==0){
-    for(int i=0; i<n; ++i)
-      if(b[i]!=0)return{0,{}};
-    return{1,{}};}
+    rhs[i]=norm(rhs[i],mod);
+    for(ll&val:mat[i])val=norm(val,mod);}
   vi where(m,-1);
-  int row=0;
   for(int col=0; col<m&&row<n; ++col){
-    int sel=-1;
-    for(int i=row; i<n; ++i)
-      if(a[i][col]!=0){
-        sel=i;
-        break;}
-    if(sel==-1)continue;
-    swap(a[sel],a[row]);
-    swap(b[sel],b[row]);
+    int piv=row;
+    while(piv<n&&!mat[piv][col])++piv;
+    if(piv==n)continue;
+    swap(mat[piv],mat[row]);
+    swap(rhs[piv],rhs[row]);
     where[col]=row;
-    i64 inv=gauss_pow(a[row][col],mod-2,mod);
-    for(int i=0; i<n; ++i){
-      if(i==row||a[i][col]==0)continue;
-      i64 c=
-        static_cast<i64>
-        (__int128_t(a[i][col])*inv%mod);
-      for(int j=col; j<m; ++j)
-        a[i][j]=
-          (a[i][j]-static_cast<i64>
-          (__int128_t(c)*a[row][j]%mod)+mod)%
-          mod;
-      b[i]=
-        (b[i]-static_cast<i64>
-        (__int128_t(c)*b[row]%mod)+mod)%mod;}
+    ll pivInv=inv(mat[row][col],mod);
+    for(int j=col; j<m; ++j)
+      mat[row][j]=mul(mat[row][j],pivInv,mod);
+    rhs[row]=mul(rhs[row],pivInv,mod);
+    for(int i=0; i<n; ++i)
+      if(i!=row&&mat[i][col]){
+        ll fac=mat[i][col];
+        for(int j=col; j<m; ++j)
+          mat[i][j]=sub(mat[i][j],
+            mul(fac,mat[row][j],mod),mod);
+        rhs[i]=sub(rhs[i],
+          mul(fac,rhs[row],mod),mod);}
     ++row;}
-  v64 x(m,0);
+  for(int i=row; i<n; ++i)
+    if(rhs[i])return{0,{}};
+  vll sol(m);
   for(int i=0; i<m; ++i)
-    if(where[i]!=-1)
-      x[i]=
-        static_cast<i64>
-        (__int128_t(b[where[i]])*
-        gauss_pow(a[where[i]][i],mod-2,
-        mod)%mod);
-  for(int i=0; i<n; ++i){
-    i64 sum=0;
-    for(int j=0; j<m; ++j)
-      sum=
-        (sum+static_cast<i64>
-        (__int128_t(a[i][j])*x[j]%mod))%mod;
-    if(sum!=b[i])return{0,{}};}
-  for(int i=0; i<m; ++i)
-    if(where[i]==-1)return{2,x};
-  return{1,x};}
+    if(where[i]!=-1)sol[i]=rhs[where[i]];
+  return{row<m?2:1,sol};}
 
-inline int rank_mod(vv64 a,i64 mod=MOD){
-  int n=static_cast<int>(a.size());
-  if(n==0)return 0;
-  int m=static_cast<int>(a[0].size());
-  int rk=0;
-  for(int col=0; col<m&&rk<n; ++col){
-    int sel=-1;
-    for(int i=rk; i<n; ++i){
-      a[i][col]=(a[i][col]%mod+mod)%mod;
-      if(a[i][col]!=0){
-        sel=i;
-        break;}}
-    if(sel==-1)continue;
-    swap(a[rk],a[sel]);
-    i64 inv=gauss_pow(a[rk][col],mod-2,mod);
-    for(int i=rk+1; i<n; ++i){
-      i64 v=(a[i][col]%mod+mod)%mod;
-      if(v==0)continue;
-      i64 c=
-        static_cast<i64>(__int128_t(v)*inv%mod);
-      for(int j=col; j<m; ++j)
-        a[i][j]=
-          ((a[i][j]-static_cast<i64>
-          (__int128_t(c)*a[rk][j]%mod))%mod+
-          mod)%mod;}
-    ++rk;}
-  return rk;}
-
-inline i64 det_mod(vv64 a,i64 mod=MOD){
-  int n=static_cast<int>(a.size());
-  i64 det=1%mod;
-  for(int i=0; i<n; ++i)
-    for(int j=0; j<n; ++j)
-      a[i][j]=(a[i][j]%mod+mod)%mod;
+ll detMod(vvll mat,ll mod=MOD){
+  int n=sz(mat);
+  ll res=1%mod;
+  for(auto&row:mat)
+    for(ll&val:row)val=norm(val,mod);
   for(int i=0; i<n; ++i){
-    int sel=-1;
-    for(int j=i; j<n; ++j)
-      if(a[j][i]!=0){
-        sel=j;
-        break;}
-    if(sel==-1)return 0;
-    if(sel!=i){
-      swap(a[i],a[sel]);
-      det=(mod-det)%mod;}
-    det=
-      static_cast<i64>
-      (__int128_t(det)*a[i][i]%mod);
-    i64 inv=gauss_pow(a[i][i],mod-2,mod);
-    for(int j=i+1; j<n; ++j){
-      if(a[j][i]==0)continue;
-      i64 c=
-        static_cast<i64>
-        (__int128_t(a[j][i])*inv%mod);
+    int piv=i;
+    while(piv<n&&!mat[piv][i])++piv;
+    if(piv==n)return 0;
+    if(piv!=i)
+      swap(mat[i],mat[piv]),
+      res=sub(0,res,mod);
+    res=mul(res,mat[i][i],mod);
+    ll pivInv=inv(mat[i][i],mod);
+    for(int j=i+1; j<n; ++j)if(mat[j][i]){
+      ll fac=mul(mat[j][i],pivInv,mod);
       for(int k=i; k<n; ++k)
-        a[j][k]=
-          (a[j][k]-static_cast<i64>
-          (__int128_t(c)*a[i][k]%mod)+mod)%
-          mod;}}
-  return det;}
-// GF(2) solver for m variables (m <= MAXC).
-// Returns {sols, x} (0/1/2).
+        mat[j][k]=sub(mat[j][k],
+          mul(fac,mat[i][k],mod),mod);}}
+  return res;}
 
-template<int MAXC>
-pair<int,
-  bitset<MAXC>>gauss_gf2(vector<bitset<MAXC>>a,
-  vi b,int m){
-  int n=static_cast<int>(a.size());
+template<size_t N>
+pair<int,bitset<N>>gaussGF2(
+  vector<bitset<N>>mat,vi rhs,int m){
+  int n=sz(mat),row=0;
   vi where(m,-1);
-  int row=0;
   for(int col=0; col<m&&row<n; ++col){
-    int sel=-1;
-    for(int i=row; i<n; ++i)
-      if(a[i][col]){
-        sel=i;
-        break;}
-    if(sel==-1)continue;
-    swap(a[sel],a[row]);
-    swap(b[sel],b[row]);
+    int piv=row;
+    while(piv<n&&!mat[piv][col])++piv;
+    if(piv==n)continue;
+    swap(mat[piv],mat[row]);
+    swap(rhs[piv],rhs[row]);
     where[col]=row;
     for(int i=0; i<n; ++i)
-      if(i!=row&&a[i][col]){
-        a[i]^=a[row];
-        b[i]^=b[row];}
+      if(i!=row&&mat[i][col])
+        mat[i]^=mat[row],rhs[i]^=rhs[row];
     ++row;}
-  bitset<MAXC>x;
+  for(int i=row; i<n; ++i)
+    if(rhs[i]&1)return{0,{}};
+  bitset<N>sol;
   for(int i=0; i<m; ++i)
-    if(where[i]!=-1)x[i]=b[where[i]]&1;
-  for(int i=0; i<n; ++i)
-    if((static_cast<int>((a[i]&x).count())&1)!=
-      (b[i]&1))
-      return{0,{}};
-  for(int i=0; i<m; ++i)
-    if(where[i]==-1)return{2,x};
-  return{1,x};}
+    if(where[i]!=-1)sol[i]=rhs[where[i]]&1;
+  return{row<m?2:1,sol};}

@@ -1,141 +1,147 @@
-// Requires: NTT.cpp
-using Poly=vector<NttMint>;
+// Formal power series mod (NTT_MOD, x^n).
+// Ops O(n log n) time; inv a[0]!=0,
+// log a[0]==1, exp a[0]==0, divmod b!=0.
+using Poly=vll;
 
-inline void poly_trim(Poly&a){
-  while(!a.empty()&&a.back()==0)a.pop_back();}
+void trim(Poly&a){
+  while(sz(a)&&!a.back())a.pop_back();}
 
-inline Poly poly_add(Poly a,const Poly&b){
-  if(a.size()<b.size())a.resize(b.size(),0);
-  for(size_t i=0; i<b.size(); ++i)a[i]+=b[i];
+Poly add(Poly a,const Poly&b){
+  if(sz(a)<sz(b))a.resize(sz(b));
+  for(int i=0; i<sz(b); ++i)
+    a[i]=add(a[i],b[i],NTT_MOD);
   return a;}
 
-inline Poly poly_sub(Poly a,const Poly&b){
-  if(a.size()<b.size())a.resize(b.size(),0);
-  for(size_t i=0; i<b.size(); ++i)a[i]-=b[i];
+Poly sub(Poly a,const Poly&b){
+  if(sz(a)<sz(b))a.resize(sz(b));
+  for(int i=0; i<sz(b); ++i)
+    a[i]=sub(a[i],b[i],NTT_MOD);
   return a;}
 
-inline Poly poly_deriv(const Poly&a){
-  if(a.size()<=1)return{};
-  Poly res(a.size()-1);
-  for(size_t i=1; i<a.size(); ++i)
-    res[i-1]=a[i]*static_cast<i64>(i);
+Poly deriv(const Poly&a){
+  if(sz(a)<=1)return{};
+  Poly res(sz(a)-1);
+  for(int i=1; i<sz(a); ++i)
+    res[i-1]=mul(a[i],i,NTT_MOD);
   return res;}
 
-inline Poly poly_integ(const Poly&a){
-  Poly res(a.size()+1,0);
-  for(size_t i=0; i<a.size(); ++i)
-    res[i+1]=
-      a[i]*NttMint(static_cast<i64>(i+1)).inv();
+Poly integ(const Poly&a){
+  Poly res(sz(a)+1);ll mod=NTT_MOD;
+  for(int i=0; i<sz(a); ++i)
+    res[i+1]=mul(a[i],inv(ll(i+1),mod),mod);
   return res;}
 
-inline Poly poly_inv(const Poly&a,int n){
-  Poly b{a[0].inv()};
+Poly inv(const Poly&a,int n){
+  if(n<=0)return{};
+  ll mod=NTT_MOD;
+  Poly res{inv(a[0],mod)};
   for(int m=1; m<n; m<<=1){
-    int lim=min(static_cast<int>(a.size()),
-      m<<1);
-    Poly a_cut(a.begin(),a.begin()+lim);
-    Poly ab=poly_mul(a_cut,b);
-    ab.resize(m<<1,0);
-    for(auto&x:ab)x=-x;
-    ab[0]+=2;
-    b=poly_mul(b,ab);
-    b.resize(m<<1);}
-  b.resize(n);
-  return b;}
-
-inline Poly poly_log(const Poly&a,int n){
-  Poly da=poly_deriv(Poly(a.begin(),
-    a.begin()+min<int>(a.size(),n)));
-  Poly prod=poly_mul(da,poly_inv(a,n));
-  prod.resize(max(0,n-1));
-  Poly res=poly_integ(prod);
+    int len=m<<1;
+    Poly cur(begin(a),begin(a)+min(sz(a),len));
+    cur=polyMul(cur,res);
+    cur.resize(len);
+    for(ll&val:cur)val=sub(0,val,mod);
+    cur[0]=add(cur[0],2,mod);
+    res=polyMul(res,cur);
+    res.resize(len);}
   res.resize(n);
   return res;}
 
-inline Poly poly_exp(const Poly&a,int n){
-  Poly b{1};
+pair<Poly,Poly>divmod(Poly a,Poly b){
+  trim(a);trim(b);
+  if(sz(a)<sz(b))return{{},a};
+  int len=sz(a)-sz(b)+1;
+  Poly revA=a,revB=b;
+  reverse(all(revA));reverse(all(revB));
+  revA.resize(len);
+  Poly quot=polyMul(revA,inv(revB,len));
+  quot.resize(len);
+  reverse(all(quot));
+  Poly rem=sub(move(a),polyMul(b,quot));
+  trim(quot);trim(rem);
+  return{quot,rem};}
+
+Poly log(const Poly&a,int n){
+  if(n<=0)return{};
+  Poly pref(begin(a),begin(a)+min(sz(a),n));
+  Poly quot=polyMul(deriv(pref),inv(a,n));
+  quot.resize(n-1);
+  return integ(quot);}
+
+Poly exp(const Poly&a,int n){
+  if(n<=0)return{};
+  Poly res{1};ll mod=NTT_MOD;
   for(int m=1; m<n; m<<=1){
-    int k=m<<1;
-    Poly lnb=poly_log(b,k);
-    Poly diff(k,0);
-    diff[0]=1;
-    for(int i=0; i<k; ++i){
-      diff[i]-=lnb[i];
-      if(i<static_cast<int>(a.size()))
-        diff[i]+=a[i];}
-    b=poly_mul(b,diff);
-    b.resize(k);}
-  b.resize(n);
-  return b;}
-
-inline int poly_sqrt_mod(int a){
-  NttMint ma(a);
-  if(ma==0)return 0;
-  if(ma.pow((NTT_MOD-1)/2)!=1)return-1;
-  i64 q=NTT_MOD-1;
-  int s=0;
-  while((q&1)==0)q>>=1,++s;
-  NttMint z=2;
-  while(z.pow((NTT_MOD-1)/2)!=NTT_MOD-1)z+=1;
-  int m=s;
-  NttMint c=z.pow(q),t=ma.pow(q),
-    r=ma.pow((q+1)/2);
-  while(t!=1){
-    int i=1;
-    NttMint tt=t*t;
-    while(tt!=1)tt*=tt,++i;
-    NttMint b=c.pow(i64(1)<<(m-i-1));
-    m=i;
-    c=b*b;
-    t*=c;
-    r*=b;}
-  return r.val();}
-// Returns {} if no square root exists mod x^n.
-
-inline Poly poly_sqrt(const Poly&a,int n){
-  int k=0;
-  while(k<static_cast<int>(a.size())&&a[k]==0)
-    ++k;
-  if(k==static_cast<int>(a.size())||k>=n)
-    return Poly(n,0);
-  if(k&1)return{};
-  int s0=poly_sqrt_mod(a[k].val());
-  if(s0==-1)return{};
-  Poly a0(a.begin()+k,a.end());
-  int target=n-k/2;
-  Poly b{NttMint(s0)};
-  NttMint inv2=NttMint(2).inv();
-  for(int m=1; m<target; m<<=1){
-    int lim=min(static_cast<int>(a0.size()),
-      m<<1);
-    Poly ac(a0.begin(),a0.begin()+lim);
-    Poly q=poly_mul(ac,poly_inv(b,m<<1));
-    q.resize(m<<1);
-    b.resize(m<<1);
-    for(int i=0; i<(m<<1); ++i)
-      b[i]=(b[i]+q[i])*inv2;}
-  b.resize(target);
-  Poly res(k/2,0);
-  res.insert(res.end(),all(b));
+    int len=m<<1;
+    Poly ln=log(res,len),diff(len);diff[0]=1;
+    for(int i=0; i<len; ++i)
+      diff[i]=add(diff[i],
+        sub(i<sz(a)?a[i]:0,ln[i],mod),mod);
+    res=polyMul(res,diff);
+    res.resize(len);}
   res.resize(n);
   return res;}
 
-inline pair<Poly,
-  Poly>poly_divmod(Poly a,Poly b){
-  poly_trim(a);
-  poly_trim(b);
-  if(a.size()<b.size())return{{},a};
-  int da=static_cast<int>(a.size()),
-    db=static_cast<int>(b.size());
-  int dq=da-db+1;
-  Poly ra=a,rb=b;
-  reverse(all(ra));
-  reverse(all(rb));
-  ra.resize(dq);
-  Poly q=poly_mul(ra,poly_inv(rb,dq));
-  q.resize(dq);
-  reverse(all(q));
-  Poly r=poly_sub(move(a),poly_mul(b,q));
-  poly_trim(q);
-  poly_trim(r);
-  return{q,r};}
+Poly pow(const Poly&a,ll e,int n){
+  if(n<=0)return{};
+  Poly res(n);
+  if(e==0){res[0]=1;return res;}
+  int shift=0;
+  while(shift<sz(a)&&!a[shift])++shift;
+  if(shift==sz(a)||shift>(n-1)/e)return res;
+  int m=n-shift*e;ll mod=NTT_MOD;
+  Poly cur(begin(a)+shift,
+    begin(a)+min(sz(a),shift+m));
+  ll c0=cur[0],inv0=inv(c0,mod),eMod=e%mod;
+  for(ll&val:cur)val=mul(val,inv0,mod);
+  cur=log(cur,m);
+  for(ll&val:cur)val=mul(val,eMod,mod);
+  cur=exp(cur,m);
+  ll scale=pw(c0,e,mod);
+  for(int i=0; i<m; ++i)
+    res[i+shift*e]=mul(cur[i],scale,mod);
+  return res;}
+
+ll sqrtMod(ll a){
+  ll mod=NTT_MOD;a=norm(a,mod);
+  if(!a)return 0;
+  if(pw(a,(mod-1)/2,mod)!=1)return-1;
+  ll odd=mod-1;int ord=0;
+  while(!(odd&1))odd>>=1,++ord;
+  ll nonRes=2;
+  while(pw(nonRes,(mod-1)/2,mod)==1)++nonRes;
+  ll base=pw(nonRes,odd,mod),cur=pw(a,odd,mod);
+  ll res=pw(a,(odd+1)/2,mod);
+  while(cur!=1){
+    int i=1;ll sq=mul(cur,cur,mod);
+    while(sq!=1)sq=mul(sq,sq,mod),++i;
+    ll fac=pw(base,1LL<<(ord-i-1),mod);
+    ord=i;base=mul(fac,fac,mod);
+    cur=mul(cur,base,mod);res=mul(res,fac,mod);}
+  return res;}
+
+Poly sqrt(const Poly&a,int n){
+  if(n<=0)return{};
+  int shift=0;
+  while(shift<sz(a)&&!a[shift])++shift;
+  if(shift==sz(a)||shift>=n)return Poly(n);
+  if(shift&1)return{};
+  ll root0=sqrtMod(a[shift]);
+  if(root0==-1)return{};
+  Poly tail(begin(a)+shift,end(a));
+  int need=n-shift/2;
+  Poly res{root0};ll mod=NTT_MOD;
+  ll inv2=inv(2LL,mod);
+  for(int m=1; m<need; m<<=1){
+    int len=m<<1;
+    Poly pref(begin(tail),
+      begin(tail)+min(sz(tail),len));
+    Poly quot=polyMul(pref,inv(res,len));
+    quot.resize(len);res.resize(len);
+    for(int i=0; i<len; ++i)
+      res[i]=mul(add(res[i],quot[i],mod),
+        inv2,mod);}
+  res.resize(need);
+  Poly ans(shift/2);
+  ans.insert(end(ans),all(res));
+  return ans;}

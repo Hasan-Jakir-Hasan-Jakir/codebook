@@ -1,62 +1,67 @@
-// Requires: geoBase.cpp
+// Polygon ops: O(n) area/centroid/winding PIP,
+// O(log n) convex PIP. polyArea2 is signed
+// (+CCW, -CW); ll coords > 3e9 may overflow.
+template<class T>
+T polyArea2(const vector<Point<T>>&poly){
+  int n=sz(poly);
+  T area2=0;
+  for(int i=0;i<n;++i)
+    area2+=cross(poly[i],poly[(i+1)%n]);
+  return area2;}
 
 template<class T>
-T poly_area2(const vector<P<T>>&p){
-  int n=static_cast<int>(p.size());
-  T s=0;
-  for(int i=0; i<n; ++i)
-    s+=p[i].cross(p[(i+1)%n]);
-  return s;}
+double polyArea(const vector<Point<T>>&poly){
+  return abs(double(polyArea2(poly)))*0.5;}
 
-template<class T>
-double poly_area(const vector<P<T>>&p){
-  return abs(static_cast<double>
-    (poly_area2(p)))*0.5;}
-
-inline Pt poly_centroid(const vector<Pt>&p){
-  int n=static_cast<int>(p.size());
-  double a2=0;
-  Pt c{0,0};
-  for(int i=0; i<n; ++i){
+// Centroid of simple polygon (area != 0).
+Pt polyCentroid(const vector<Pt>&poly){
+  int n=sz(poly);
+  double area2=0;
+  Pt cen;
+  for(int i=0;i<n;++i){
     int j=(i+1)%n;
-    double cr=p[i].cross(p[j]);
-    a2+=cr;
-    c=c+(p[i]+p[j])*cr;}
-  return c/(3.0*a2);}
-// Winding number test: returns 1 (inside), 0
-// (boundary), -1 (outside).
+    double cr=cross(poly[i],poly[j]);
+    area2+=cr;
+    cen=add(cen,
+      add(poly[i],poly[j]).scale(cr));}
+  return cen.scale(1.0/(3.0*area2));}
 
+// O(n) winding PIP: 1 in, 0 on, -1 out.
 template<class T>
-int pip_winding(const vector<P<T>>&p,
-  const P<T>&q){
-  int n=static_cast<int>(p.size()),wn=0;
-  for(int i=0; i<n; ++i){
-    const auto&a=p[i];
-    const auto&b=p[(i+1)%n];
-    if(orient(a,b,q)==0&&sgn((q-a).dot(q-b))<=0)
+int pipWinding(const vector<Point<T>>&poly,
+  Point<T>qry){
+  int n=sz(poly),wind=0;
+  for(int i=0;i<n;++i){
+    Point<T>a=poly[i],b=poly[(i+1)%n];
+    if(!orient(a,b,qry)&&
+      sgn(dot(sub(qry,a),sub(qry,b)))<=0)
       return 0;
-    if(a.y<=q.y){
-      if(b.y>q.y&&orient(a,b,q)>0)++wn;
-    }else if(b.y<=q.y&&orient(a,b,q)<0)--wn;}
-  return wn!=0?1:-1;}
-// O(log N) for CCW convex polygon (n >= 3): 1
-// (inside), 0 (boundary), -1 (outside).
+    if(a.y<=qry.y){
+      if(b.y>qry.y&&orient(a,b,qry)>0)++wind;
+    }else if(b.y<=qry.y&&orient(a,b,qry)<0)
+      --wind;}
+  return wind?1:-1;}
 
+// O(log n) PIP on CCW convex poly (n>=3, no
+// collinear at poly[0]): 1 in, 0 on, -1 out.
 template<class T>
-int pip_convex(const vector<P<T>>&p,
-  const P<T>&q){
-  int n=static_cast<int>(p.size());
+int pipConvex(const vector<Point<T>>&poly,
+  Point<T>qry){
+  int n=sz(poly);
   if(n<3)return-1;
-  int o1=orient(p[0],p[1],q),
-    o2=orient(p[0],p[n-1],q);
-  if(o1<0||o2>0)return-1;
-  if(o1==0)
-    return sgn((q-p[0]).dot(q-p[1]))<=0?0:-1;
-  if(o2==0)
-    return sgn((q-p[0]).dot(q-p[n-1]))<=0?0:-1;
+  int ori1=orient(poly[0],poly[1],qry);
+  int ori2=orient(poly[0],poly[n-1],qry);
+  if(ori1<0||ori2>0)return-1;
+  if(!ori1)
+    return sgn(dot(sub(qry,poly[0]),
+      sub(qry,poly[1])))<=0?0:-1;
+  if(!ori2)
+    return sgn(dot(sub(qry,poly[0]),
+      sub(qry,poly[n-1])))<=0?0:-1;
   int lo=1,hi=n-1;
   while(hi-lo>1){
     int mid=(lo+hi)>>1;
-    if(orient(p[0],p[mid],q)>=0)lo=mid;
+    if(orient(poly[0],poly[mid],qry)>=0)
+      lo=mid;
     else hi=mid;}
-  return orient(p[lo],p[lo+1],q);}
+  return orient(poly[lo],poly[lo+1],qry);}

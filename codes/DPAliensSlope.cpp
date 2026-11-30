@@ -1,76 +1,59 @@
-// Aliens Trick (WQS binary search) for convex
-// f(k) minimization.
-// solve_pen(pen) returns {min_x (f(x) + pen *
-// x), largest optimal x}.
-
-template<class SolvePenalty>
-i64 aliens_trick(int k,i64 lo,i64 hi,
-  SolvePenalty&&solve_pen){
-  i64 best_pen=lo;
+// Aliens Trick (WQS) & Slope Trick, convex f.
+// O(T log R) Aliens; O(log n) SlopeTrick.
+// Min f(tgt); fn(pen)={min(f(x)+pen*x),maxX}.
+template<class F>
+ll aliens(ll tgt,ll lo,ll hi,F&&fn){
+  ll best=lo;
   while(lo<=hi){
-    i64 mid=lo+((hi-lo)>>1);
-    auto[val,cnt]=solve_pen(mid);
-    if(cnt>=k){
-      best_pen=mid;
-      lo=mid+1;
-    }else hi=mid-1;}
-  return solve_pen(best_pen).first-best_pen*k;}
+    ll mid=lo+((hi-lo)>>1);
+    if(fn(mid).second>=tgt)best=mid,lo=mid+1;
+    else hi=mid-1;}
+  return fn(best).first-best*tgt;}
+
+// Piecewise-linear convex f(x) via two heaps.
+// O(n) space; ops O(log n), O(1) shift/min.
 struct SlopeTrick{
-  i64 min_f=0,shift_L=0,shift_R=0;
-  priority_queue<i64>L;
-  priority_queue<i64,v64,greater<i64>>R;
-
-  i64 query_min()const{return min_f;}
-
-  a64_2 min_range()const{
-    return{L.empty()?-INF:L.top()+shift_L,
-      R.empty()?INF:R.top()+shift_R};}
-
-  void add_const(i64 c){min_f+=c;}
-
-  void add_x_minus_a(i64 a){
-    if(L.empty()||a>=L.top()+shift_L)
-      R.push(a-shift_R);
+  ll minVal=0,offL=0,offR=0;
+  priority_queue<ll>pqL;
+  priority_queue<ll,vll,greater<>>pqR;
+  ll qry()const{return minVal;}
+  // Range [l,r] where f(x)==minVal.
+  pll minRng()const{
+    return{pqL.empty()?-INF:pqL.top()+offL,
+      pqR.empty()?INF:pqR.top()+offR};}
+  void addC(ll val){minVal+=val;}
+  // Adds max(0,x-pos).
+  void addR(ll pos){
+    if(pqL.empty()||pos>=pqL.top()+offL)
+      pqR.push(pos-offR);
     else{
-      L.push(a-shift_L);
-      i64 top=L.top()+shift_L;
-      L.pop();
-      R.push(top-shift_R);
-      min_f+=top-a;}}
-
-  void add_a_minus_x(i64 a){
-    if(R.empty()||a<=R.top()+shift_R)
-      L.push(a-shift_L);
+      pqL.push(pos-offL);
+      ll top=pqL.top()+offL;
+      pqL.pop(),pqR.push(top-offR);
+      minVal+=top-pos;}}
+  // Adds max(0,pos-x).
+  void addL(ll pos){
+    if(pqR.empty()||pos<=pqR.top()+offR)
+      pqL.push(pos-offL);
     else{
-      R.push(a-shift_R);
-      i64 top=R.top()+shift_R;
-      R.pop();
-      L.push(top-shift_L);
-      min_f+=a-top;}}
+      pqR.push(pos-offR);
+      ll top=pqR.top()+offR;
+      pqR.pop(),pqL.push(top-offL);
+      minVal+=pos-top;}}
+  void addAbs(ll pos){addR(pos),addL(pos);}
+  // Drops >0 slopes (prefix min).
+  void clearR(){pqR={};}
+  // Drops <0 slopes (suffix min).
+  void clearL(){pqL={};}
+  // g(x)=min_{t in [x-r,x-l]} f(t), l<=r.
+  void shift(ll l,ll r){offL+=l,offR+=r;}};
 
-  void add_abs(i64 a){
-    add_x_minus_a(a);
-    add_a_minus_x(a);}
-
-  void clear_right(){
-    while(!R.empty())R.pop();}
-
-  void clear_left(){
-    while(!L.empty())L.pop();}
-  // g(x) = min_{t in [x - b, x - a]} f(t),
-  // requires a <= b.
-
-  void shift(i64 a,i64 b){
-    shift_L+=a;
-    shift_R+=b;}
-
-  void merge(SlopeTrick&o){
-    if(L.size()+R.size()<o.L.size()+o.R.size())
-      swap(*this,o);
-    min_f+=o.min_f;
-    while(!o.L.empty()){
-      add_a_minus_x(o.L.top()+o.shift_L);
-      o.L.pop();}
-    while(!o.R.empty()){
-      add_x_minus_a(o.R.top()+o.shift_R);
-      o.R.pop();}}};
+// Adds b into a (small-to-large, clears b).
+void merge(SlopeTrick&a,SlopeTrick&b){
+  if(sz(a.pqL)+sz(a.pqR)<sz(b.pqL)+sz(b.pqR))
+    swap(a,b);
+  a.minVal+=b.minVal;
+  while(sz(b.pqL))
+    a.addL(b.pqL.top()+b.offL),b.pqL.pop();
+  while(sz(b.pqR))
+    a.addR(b.pqR.top()+b.offR),b.pqR.pop();}

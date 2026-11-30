@@ -1,57 +1,43 @@
-// Sum_{i=0}^{n-1} floor((a*i + b) / m),
-// requires n >= 0, m > 0.
+// Floor sum & consecutive Lagrange interp.
+// O(log(m+|a|)) floorSum, O(n+log m) lagrange.
+// sum_{i=0}^{n-1} floor((a*i+b)/m), n>=0, m>0.
+ll floorSum(ll n,ll m,ll a,ll b){
+  __int128 sum=0,curN=n,curM=m,curA=a,curB=b;
+  while(curN>0){
+    if(curA<0||curA>=curM){
+      __int128 quot=
+        (curA<0?curA-curM+1:curA)/curM;
+      sum+=curN*(curN-1)/2*quot;
+      curA-=quot*curM;}
+    if(curB<0||curB>=curM){
+      __int128 quot=
+        (curB<0?curB-curM+1:curB)/curM;
+      sum+=curN*quot; curB-=quot*curM;}
+    __int128 yMax=curA*curN+curB;
+    if(yMax<curM)break;
+    curN=yMax/curM; curB=yMax%curM;
+    swap(curM,curA);}
+  return ll(sum);}
 
-inline i64 floor_sum(i64 n,i64 m,i64 a,i64 b){
-  using i128=__int128_t;
-  i128 ans=0;
-  i128 nn=n,mm=m,aa=a,bb=b;
-  while(nn>0){
-    if(aa<0||aa>=mm){
-      i128 q=aa>=0?aa/mm:-((-aa+mm-1)/mm);
-      ans+=nn*(nn-1)/2*q;
-      aa-=q*mm;}
-    if(bb<0||bb>=mm){
-      i128 q=bb>=0?bb/mm:-((-bb+mm-1)/mm);
-      ans+=nn*q;
-      bb-=q*mm;}
-    i128 y_max=aa*nn+bb;
-    if(y_max<mm)break;
-    nn=y_max/mm;
-    bb=y_max%mm;
-    swap(mm,aa);}
-  return static_cast<i64>(ans);}
-// O(N) Lagrange interpolation given y[i] = P(i)
-// for i in [0, n), prime mod > n.
-
-inline i64 lagrange_consecutive(const v64&y,
-  i64 x,i64 mod=MOD){
-  int n=static_cast<int>(y.size());
-  if(n==0)return 0;
-  i64 xm=(x%mod+mod)%mod;
-  if(x>=0&&x<n)return(y[x]%mod+mod)%mod;
-  auto mpw=[&](i64 a,i64 e){
-    i64 r=1%mod;
-    a%=mod;
-    while(e>0){
-      if(e&1)r=r*a%mod;
-      a=a*a%mod;
-      e>>=1;}
-    return r;};
-  v64 fac(n,1),ifac(n,1),pref(n,1),suff(n,1);
-  for(int i=1; i<n; ++i)fac[i]=fac[i-1]*i%mod;
-  ifac[n-1]=mpw(fac[n-1],mod-2);
-  for(int i=n-2; i>=0; --i)
-    ifac[i]=ifac[i+1]*(i+1)%mod;
-  for(int i=1; i<n; ++i)
-    pref[i]=pref[i-1]*((xm-(i-1)+mod)%mod)%mod;
-  for(int i=n-2; i>=0; --i)
-    suff[i]=suff[i+1]*((xm-(i+1)+mod)%mod)%mod;
-  i64 ans=0;
+// Eval deg<n P(x) from P(0..n-1), prime m>=n.
+ll lagrange(const vll&y,ll x,ll m=MOD){
+  int n=sz(y);
+  if(x>=0&&x<n)return norm(y[x],m);
+  vll invFac(n,1),pre(n,1),suf(n,1);
+  ll fact=1,xMod=norm(x,m);
+  for(int i=1; i<n; ++i){
+    fact=mul(fact,i,m);
+    pre[i]=mul(pre[i-1],sub(xMod,i-1,m),m);}
+  invFac[n-1]=inv(fact,m);
+  for(int i=n-2; i>=0; --i){
+    invFac[i]=mul(invFac[i+1],i+1,m);
+    suf[i]=mul(suf[i+1],sub(xMod,i+1,m),m);}
+  ll res=0;
   for(int i=0; i<n; ++i){
-    i64 yi=(y[i]%mod+mod)%mod;
-    i64 term=
-      yi*pref[i]%mod*suff[i]%mod*ifac[i]%mod*
-      ifac[n-1-i]%mod;
-    if((n-1-i)&1)ans=(ans-term+mod)%mod;
-    else ans=(ans+term)%mod;}
-  return ans;}
+    ll num=mul(pre[i],suf[i],m);
+    num=mul(num,norm(y[i],m),m);
+    ll invDen=mul(invFac[i],invFac[n-1-i],m);
+    ll term=mul(num,invDen,m);
+    res=((n-1-i)&1)
+      ?sub(res,term,m):add(res,term,m);}
+  return res;}

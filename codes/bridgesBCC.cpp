@@ -1,77 +1,61 @@
-struct GraphBCC{
-  int n=0,two_ecc_cnt=0;
-  vi is_bridge,is_art,ecc_id;
-  vai2 bridges;
-  vvi bcc_verts,block_cut_tree;
-  GraphBCC()=default;
-
-  GraphBCC(int n,const vai2&edges){
-    build(n,edges);}
-
-  void build(int n_verts,const vai2&edges){
-    n=n_verts;
-    int m=static_cast<int>(edges.size());
-    vector<vai2>adj(n);
+// Undirected bridges, cut verts, 2-ECC & BCC.
+// 0-indexed, O(V + E) time/space; skips loops,
+// handles multi-edges via edge id.
+struct BridgesBCC{
+  int n=0,eccCnt=0;
+  vi isBridge,isArt,ecc;
+  vpii bridges;
+  vvi bcc,bct;
+  BridgesBCC(int numV=0,const vpii&edges={}){
+    build(numV,edges);}
+  void build(int numV,const vpii&edges){
+    n=numV,eccCnt=0;
+    int m=sz(edges),timer=0;
+    vvpii adj(n);
     for(int i=0; i<m; ++i){
       auto[u,v]=edges[i];
-      if(u==v)continue;
-      adj[u].push_back({v,i});
-      adj[v].push_back({u,i});}
-    is_bridge.assign(m,0);
-    is_art.assign(n,0);
-    bridges.clear();
-    bcc_verts.clear();
-    vi tin(n,-1),low(n,0),vst;
-    int timer=0;
+      if(u!=v)adj[u].push_back({v,i}),
+        adj[v].push_back({u,i});}
+    isBridge.assign(m,0),isArt.assign(n,0);
+    ecc.assign(n,-1);
+    bridges.clear(),bcc.clear();
+    vi tin(n,-1),low(n,0),vStk,eStk;
     auto dfs=[&](auto&self,int u,
-      int peid)->void{
+      int parEdge)->void{
       tin[u]=low[u]=timer++;
-      vst.push_back(u);
-      int ch=0;
-      for(auto[v,eid]:adj[u]){
-        if(eid==peid)continue;
-        if(tin[v]!=-1)low[u]=min(low[u],tin[v]);
+      vStk.push_back(u),eStk.push_back(u);
+      int children=0;
+      for(auto[v,id]:adj[u]){
+        if(id==parEdge)continue;
+        if(tin[v]!=-1)
+          low[u]=min(low[u],tin[v]);
         else{
-          ++ch;
-          self(self,v,eid);
+          ++children,self(self,v,id);
           low[u]=min(low[u],low[v]);
-          if(low[v]>tin[u]){
-            is_bridge[eid]=1;
-            bridges.push_back(edges[eid]);}
+          if(low[v]>tin[u])isBridge[id]=1,
+            bridges.push_back(edges[id]);
           if(low[v]>=tin[u]){
-            if(peid!=-1)is_art[u]=1;
-            vi blk{u};
-            while(true){
-              int w=vst.back();
-              vst.pop_back();
-              blk.push_back(w);
-              if(w==v)break;}
-            bcc_verts.push_back(move(blk));}}}
-      if(peid==-1&&ch>1)is_art[u]=1;
-      if(peid==-1&&ch==0){
-        vst.pop_back();
-        bcc_verts.push_back({u});}};
+            if(parEdge!=-1)isArt[u]=1;
+            vi block{u};
+            for(int w=-1; w!=v;)
+              w=vStk.back(),vStk.pop_back(),
+              block.push_back(w);
+            bcc.push_back(move(block));}}}
+      if(parEdge==-1){
+        if(children>1)isArt[u]=1;
+        if(!children)bcc.push_back({u});
+        vStk.pop_back();}
+      if(low[u]==tin[u]){
+        for(int w=-1; w!=u;)
+          w=eStk.back(),eStk.pop_back(),
+          ecc[w]=eccCnt;
+        ++eccCnt;}};
     for(int i=0; i<n; ++i)
-      if(tin[i]==-1){
-        vst.clear();
-        dfs(dfs,i,-1);}
-    ecc_id.assign(n,-1);
-    two_ecc_cnt=0;
-    vi q;
-    for(int i=0; i<n; ++i){
-      if(ecc_id[i]!=-1)continue;
-      ecc_id[i]=two_ecc_cnt;
-      q.assign(1,i);
-      for(size_t head=0; head<q.size(); ++head){
-        int u=q[head];
-        for(auto[v,eid]:adj[u])
-          if(!is_bridge[eid]&&ecc_id[v]==-1){
-            ecc_id[v]=two_ecc_cnt;
-            q.push_back(v);}}
-      ++two_ecc_cnt;}
-    int nb=static_cast<int>(bcc_verts.size());
-    block_cut_tree.assign(n+nb,{});
-    for(int b=0; b<nb; ++b)
-      for(int u:bcc_verts[b]){
-        block_cut_tree[u].push_back(n+b);
-        block_cut_tree[n+b].push_back(u);}}};
+      if(tin[i]==-1)dfs(dfs,i,-1);
+    // BCT: verts [0..n), blocks [n..n+sz(bcc)).
+    int bccCnt=sz(bcc);
+    bct.assign(n+bccCnt,{});
+    for(int blk=0; blk<bccCnt; ++blk)
+      for(int u:bcc[blk])
+        bct[u].push_back(n+blk),
+        bct[n+blk].push_back(u);}};

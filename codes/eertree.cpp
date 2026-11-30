@@ -1,57 +1,47 @@
+// Palindromic tree on [BASE, BASE+ALPHA).
+// Time O(n), Space O(n*ALPHA); <= n+2 nodes.
+// Roots: 0 (len=-1, odd) and 1 (len=0, even).
 template<int ALPHA=26,char BASE='a'>
 struct Eertree{
   struct Node{
     int len=0,link=0;
-    i64 cnt=0;
-    int next[ALPHA]{};};
-  vector<Node>tr;
+    ll cnt=0;
+    int nxt[ALPHA]{};};
+  vector<Node>tree;
   string s;
-  int last=0;
-
-  Eertree(){init();}
-
-  explicit Eertree(const string&str){
+  int last=1;
+  Eertree(const string&str=""){
     init();
     for(char ch:str)extend(ch);}
-
   void init(){
-    tr.assign(2,Node{});
-    tr[0].len=-1;
-    tr[0].link=0;
-    tr[1].len=0;
-    tr[1].link=0;
+    tree.assign(2,{});
+    tree[0].len=-1;
     s.clear();
     last=1;}
-
-  int get_link(int u)const{
-    int pos=static_cast<int>(s.size())-1;
-    while(pos-tr[u].len-1<0||
-      s[pos-tr[u].len-1]!=s[pos])
-      u=tr[u].link;
+  // Longest pal suffix extendable by s.back().
+  int getLink(int u)const{
+    int pos=sz(s)-1;
+    while(pos-tree[u].len-1<0||
+      s[pos-tree[u].len-1]!=s[pos])
+      u=tree[u].link;
     return u;}
-
+  // Appends ch; true if new distinct pal added.
   bool extend(char ch){
     s.push_back(ch);
-    int c=ch-BASE;
-    int cur=get_link(last);
-    bool created=false;
-    if(!tr[cur].next[c]){
-      created=true;
-      int nw=static_cast<int>(tr.size());
-      tr.push_back(Node{});
-      tr[nw].len=tr[cur].len+2;
-      tr[nw].link=
-        (tr[nw].len==1)?1:
-        tr[get_link(tr[cur].link)].next[c];
-      tr[cur].next[c]=nw;}
-    last=tr[cur].next[c];
-    ++tr[last].cnt;
-    return created;}
-
-  int distinct_palindromes()const{
-    return static_cast<int>(tr.size())-2;}
-
-  void calc_frequencies(){
-    for(int i=static_cast<int>(tr.size())-1;
-      i>=2; --i)
-      tr[tr[i].link].cnt+=tr[i].cnt;}};
+    int c=ch-BASE,cur=getLink(last);
+    bool isNew=!tree[cur].nxt[c];
+    if(isNew){
+      int u=sz(tree);
+      tree.emplace_back();
+      tree[u].len=tree[cur].len+2;
+      tree[u].link=tree[u].len==1?1:
+        tree[getLink(tree[cur].link)].nxt[c];
+      tree[cur].nxt[c]=u;}
+    last=tree[cur].nxt[c];
+    ++tree[last].cnt;
+    return isNew;}
+  int distinct()const{return sz(tree)-2;}
+  // Propagates cnt to links (call once).
+  void calcOcc(){
+    for(int i=sz(tree)-1;i>=2;--i)
+      tree[tree[i].link].cnt+=tree[i].cnt;}};

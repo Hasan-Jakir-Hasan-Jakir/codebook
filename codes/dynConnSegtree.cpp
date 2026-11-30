@@ -1,41 +1,33 @@
-// Requires: DSURollback.cpp
+// Offline dynamic connectivity on [0, q).
+// 0-indexed u, v; edges active on [l, r).
+// Time: O((n + q + E log q) log n).
 struct DynConn{
   int n,q;
-  vector<vai2>tr;
-
-  DynConn(int n,int q):n(n),q(max(1,q)),
-    tr(4*this->q){}
-  // Edge (u, v) active during time interval [l,
-  // r).
-
-  void add_edge(int l,int r,int u,int v){
-    l=max(0,l),r=min(q,r);
-    if(l<r)add(1,0,q,l,r,{u,v});}
-
-  template<class F>
-  void solve(F&&on_time){
-    RollbackDSU dsu(n);
-    dfs(1,0,q,dsu,on_time);}
-  private:
-
-  void add(int u,int l,int r,int ql,int qr,
-    const ai2&e){
+  vvpii tree;
+  DynConn(int n,int q):n(n),q(q),tree(4*q){}
+  void upd(int node,int l,int r,int ql,int qr,
+    pii e){
     if(ql>=r||qr<=l)return;
     if(ql<=l&&r<=qr){
-      tr[u].push_back(e);
+      tree[node].push_back(e);
       return;}
-    int m=(l+r)>>1;
-    add(u<<1,l,m,ql,qr,e);
-    add(u<<1|1,m,r,ql,qr,e);}
-
+    int mid=(l+r)>>1;
+    upd(node<<1,l,mid,ql,qr,e);
+    upd(node<<1|1,mid,r,ql,qr,e);}
+  void add(int l,int r,int u,int v){
+    if(l<r)upd(1,0,q,l,r,{u,v});}
   template<class F>
-  void dfs(int u,int l,int r,RollbackDSU&dsu,
-    F&on_time){
-    int snap=dsu.snapshot();
-    for(auto[a,b]:tr[u])dsu.unite(a,b);
-    if(r-l==1)on_time(l,dsu);
+  void dfs(int node,int l,int r,RollbackDSU&dsu,
+    F&fn){
+    int snapSz=dsu.snap();
+    for(auto[a,b]:tree[node])dsu.unite(a,b);
+    if(r-l==1)fn(l,dsu);
     else{
-      int m=(l+r)>>1;
-      dfs(u<<1,l,m,dsu,on_time);
-      dfs(u<<1|1,m,r,dsu,on_time);}
-    dsu.rollback(snap);}};
+      int mid=(l+r)>>1;
+      dfs(node<<1,l,mid,dsu,fn);
+      dfs(node<<1|1,mid,r,dsu,fn);}
+    dsu.rollback(snapSz);}
+  template<class F>
+  void solve(F&&fn){
+    RollbackDSU dsu(n);
+    dfs(1,0,q,dsu,fn);}};

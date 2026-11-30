@@ -1,65 +1,41 @@
-// Requires: geoBase.cpp
-
+// O(n log n) Andrew's hull; O(n) calipers.
+// CCW from min (x,y); keepCol=1 keeps edges.
 template<class T>
-vector<P<T>>convex_hull(vector<P<T>>pts,
-  bool include_collinear=false){
-  sort(all(pts));
-  pts.erase(unique(all(pts)),pts.end());
-  int n=static_cast<int>(pts.size());
+vector<Point<T>>hull(vector<Point<T>>pts,
+  bool keepCol=0){
+  sort(all(pts),lt<T>);
+  pts.erase(unique(all(pts),eq<T>),pts.end());
+  int n=sz(pts),lim=keepCol?0:1;
   if(n<=2)return pts;
-  vector<P<T>>h;
-  int lim=include_collinear?0:1;
+  vector<Point<T>>res;
   for(int i=0; i<n; ++i){
-    while(static_cast<int>(h.size())>=2&&
-      orient(h[h.size()-2],h.back(),pts[i])<lim)
-      h.pop_back();
-    h.push_back(pts[i]);}
-  if(include_collinear&&
-    static_cast<int>(h.size())==n)
-    return h;
-  size_t lower_sz=h.size();
+    while(sz(res)>=2&&orient(
+      res[sz(res)-2],res.back(),pts[i])<lim)
+      res.pop_back();
+    res.push_back(pts[i]);}
+  if(keepCol&&sz(res)==n)return res;
+  int low=sz(res);
   for(int i=n-2; i>=0; --i){
-    while(h.size()>lower_sz&&
-      orient(h[h.size()-2],h.back(),pts[i])<lim)
-      h.pop_back();
-    h.push_back(pts[i]);}
-  h.pop_back();
-  return h;}
-// Rotating calipers on CCW convex hull: squared
-// diameter.
+    while(sz(res)>low&&orient(
+      res[sz(res)-2],res.back(),pts[i])<lim)
+      res.pop_back();
+    res.push_back(pts[i]);}
+  res.pop_back();
+  return res;}
 
+// Max squared dist on CCW hull in O(n).
 template<class T>
-T hull_diameter2(const vector<P<T>>&h){
-  int n=static_cast<int>(h.size());
+T diam2(const vector<Point<T>>&hl){
+  int n=sz(hl);
   if(n<=1)return 0;
-  if(n==2)return(h[0]-h[1]).dist2();
   T ans=0;
-  int j=1;
-  for(int i=0; i<n; ++i){
+  auto d2=[&](int a,int b){
+    return sub(hl[a],hl[b]).norm();};
+  for(int i=0,j=1; i<n; ++i){
     int ni=(i+1)%n;
-    while(sgn((h[ni]-h[i]).cross(h[(j+1)%n]-
-      h[j]))>0)
-      j=(j+1)%n;
+    while(sgn(cross(sub(hl[ni],hl[i]),
+      sub(hl[(j+1)%n],hl[j])))>0)j=(j+1)%n;
     int nj=(j+1)%n;
-    ans=max({ans,(h[i]-h[j]).dist2(),
-      (h[ni]-h[j]).dist2(),(h[i]-h[nj]).dist2(),
-      (h[ni]-h[nj]).dist2()});}
-  return ans;}
-
-template<class T>
-double min_width(const vector<P<T>>&h){
-  int n=static_cast<int>(h.size());
-  if(n<=2)return 0.0;
-  double ans=1e100;
-  int j=1;
-  for(int i=0; i<n; ++i){
-    int ni=(i+1)%n;
-    while(sgn((h[ni]-h[i]).cross(h[(j+1)%n]-
-      h[j]))>0)
-      j=(j+1)%n;
-    double w=
-      abs(static_cast<double>
-      ((h[ni]-h[i]).cross(h[j]-h[i])))/
-      (h[ni]-h[i]).dist();
-    ans=min(ans,w);}
+    ans=max({ans,d2(i,j),d2(ni,j),
+      d2(i,nj),d2(ni,nj)});}
   return ans;}

@@ -1,68 +1,68 @@
-// Unsigned Stirling numbers of the 1st kind
-// |s(i, j)| mod MOD.
-
-inline vvi stirling1(int n){
+// Combinatorial DP tables mod MOD (prime > n+1
+// needed for catalan).
+// O(n^2): unsigned Stirling 1st kind |s(i, j)|
+// (# perms of i with j cycles).
+vvi stirling1(int n){
   vvi s(n+1,vi(n+1,0));
   s[0][0]=1;
   for(int i=1; i<=n; ++i)
     for(int j=1; j<=i; ++j)
-      s[i][j]=
-        static_cast<int>
-        ((s[i-1][j-1]+i64(i-1)*s[i-1][j])%MOD);
+      s[i][j]=int((s[i-1][j-1]+
+        ll(i-1)*s[i-1][j])%MOD);
   return s;}
-// Stirling numbers of the 2nd kind S(i, j) mod
-// MOD.
 
-inline vvi stirling2(int n){
+// O(n^2): Stirling 2nd kind S(i, j) mod MOD
+// (partitions of i labeled into j sets).
+vvi stirling2(int n){
   vvi s(n+1,vi(n+1,0));
   s[0][0]=1;
   for(int i=1; i<=n; ++i)
     for(int j=1; j<=i; ++j)
-      s[i][j]=
-        static_cast<int>
-        ((s[i-1][j-1]+i64(j)*s[i-1][j])%MOD);
+      s[i][j]=int((s[i-1][j-1]+
+        ll(j)*s[i-1][j])%MOD);
   return s;}
 
-inline v64 bell_numbers(int n){
-  v64 b(n+1,0),cur(n+1,0);
-  b[0]=cur[0]=1;
+// O(n^2) time, O(n) space: Bell numbers B[0..n]
+// (total partitions of i items) via triangle.
+vll bell(int n){
+  vll b(n+1,0),c(n+1,0);
+  b[0]=c[0]=1;
   for(int i=1; i<=n; ++i){
-    v64 nxt(i+1);
-    nxt[0]=cur[i-1];
+    vll nxt(i+1);
+    nxt[0]=c[i-1];
     for(int j=1; j<=i; ++j)
-      nxt[j]=(nxt[j-1]+cur[j-1])%MOD;
-    cur=move(nxt);
-    b[i]=cur[0];}
+      nxt[j]=(nxt[j-1]+c[j-1])%MOD;
+    c=move(nxt);b[i]=c[0];}
   return b;}
 
-inline v64 catalan_numbers(int n){
-  v64 inv(n+2,1),c(n+1,1);
+// O(n): Catalan C[0..n] mod prime MOD (> n+1).
+vll catalan(int n){
+  vll inv(n+2,1),c(n+1,1);
   for(int i=2; i<=n+1; ++i)
-    inv[i]=MOD-(MOD/i)*inv[MOD%i]%MOD;
+    inv[i]=MOD-MOD/i*inv[MOD%i]%MOD;
   for(int i=1; i<=n; ++i)
     c[i]=c[i-1]*(4*i-2)%MOD*inv[i+1]%MOD;
   return c;}
 
-inline v64 derangements(int n){
-  v64 d(n+1,0);
+// O(n): derangements D[0..n] (no fixed pts).
+vll derangements(int n){
+  vll d(n+1,0);
   d[0]=1;
-  if(n>=1)d[1]=0;
   for(int i=2; i<=n; ++i)
-    d[i]=i64(i-1)*(d[i-1]+d[i-2])%MOD;
+    d[i]=ll(i-1)*(d[i-1]+d[i-2])%MOD;
   return d;}
-// O(n sqrt n) partition numbers p(0..n) mod MOD
-// via pentagonal number theorem.
 
-inline v64 partition_numbers(int n){
-  v64 p(n+1,0);
+// O(n sqrt n): partition numbers p(0..n) mod
+// MOD via Euler's pentagonal number theorem.
+vll partitions(int n){
+  vll p(n+1,0);
   p[0]=1;
   for(int i=1; i<=n; ++i){
     for(int k=1;; ++k){
-      int g1=k*(3*k-1)/2;
-      int g2=k*(3*k+1)/2;
+      int g1=k*(3*k-1)/2,g2=k*(3*k+1)/2;
       if(g1>i)break;
-      i64 sgn=(k&1)?1:-1;
-      p[i]=(p[i]+sgn*p[i-g1])%MOD;
-      if(g2<=i)p[i]=(p[i]+sgn*p[i-g2])%MOD;}
+      ll s=(k&1)?1:-1;
+      p[i]=(p[i]+s*p[i-g1])%MOD;
+      if(g2<=i)p[i]=(p[i]+s*p[i-g2])%MOD;}
     if(p[i]<0)p[i]+=MOD;}
   return p;}

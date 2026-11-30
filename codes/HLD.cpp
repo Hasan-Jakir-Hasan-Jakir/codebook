@@ -1,97 +1,71 @@
-// Requires: segtreeIter.cpp
-template<class T=i64,class Merge=AddOp>
+// Heavy-Light Decomposition (0-indexed tree).
+// O(N) build, O(log N) sub, O(log^2 N) path.
+// qryPath needs comm merge; onEdge=1: edges.
+template<class T=ll,class F=plus<T>>
 struct HLD{
-  int n=0,timer=0;
-  bool edge_mode=false;
-  vi par,dep,heavy,head,pos,sz,order;
-  SegTree<T,Merge>seg;
-  HLD()=default;
-
-  explicit HLD(const vvi&adj,int root=0,
-    T id=T{},Merge merge=Merge{},
-    bool edge_mode=false){
-    build(adj,vector<T>(adj.size(),id),root,id,
-      merge,edge_mode);}
-
-  HLD(const vvi&adj,const vector<T>&vals,
-    int root=0,T id=T{},Merge merge=Merge{},
-    bool edge_mode=false){
-    build(adj,vals,root,id,merge,edge_mode);}
-
-  void build(const vvi&adj,const vector<T>&vals,
-    int root=0,T id=T{},Merge merge=Merge{},
-    bool is_edge_mode=false){
-    n=static_cast<int>(adj.size());
-    edge_mode=is_edge_mode;
-    timer=0;
-    par.assign(n,-1);
-    dep.assign(n,0);
-    heavy.assign(n,-1);
-    head.assign(n,root);
-    pos.assign(n,0);
-    sz.assign(n,0);
-    order.assign(n,0);
-    if(n==0){
-      seg=SegTree<T,Merge>(0,id,merge);
-      return;}
-    auto dfs1=[&](auto&self,int u,int p)->int{
-      par[u]=p;
-      sz[u]=1;
-      int best=0;
-      for(int v:adj[u]){
-        if(v==p)continue;
+  int n=0;
+  bool onEdge=0;
+  vi par,dep,heavy,head,pos,sz,ord;
+  Seg<T,F>seg;
+  HLD(){}
+  HLD(const vvi&adj,const vector<T>&vals={},
+    int root=0,T id=T{},F merge=F{},
+    bool isEdge=0){
+    build(adj,vals,root,id,merge,isEdge);}
+  void build(const vvi&adj,
+    const vector<T>&vals={},int root=0,T id=T{},
+    F merge=F{},bool isEdge=0){
+    n=sz(adj),onEdge=isEdge;
+    par=heavy=vi(n,-1);
+    dep=head=pos=sz=ord=vi(n,0);
+    auto dfs1=[&](auto&self,int u,int from)
+      ->int{
+      par[u]=from,sz[u]=1;
+      int maxSz=0;
+      for(int v:adj[u])if(v!=from){
         dep[v]=dep[u]+1;
-        int sub=self(self,v,u);
-        sz[u]+=sub;
-        if(sub>best){
-          best=sub;
-          heavy[u]=v;}}
+        int subSz=self(self,v,u);
+        sz[u]+=subSz;
+        if(subSz>maxSz)maxSz=subSz,heavy[u]=v;}
       return sz[u];};
     dfs1(dfs1,root,-1);
-    auto dfs2=[&](auto&self,int u,int h)->void{
-      head[u]=h;
-      pos[u]=timer;
-      order[timer++]=u;
-      if(heavy[u]!=-1)self(self,heavy[u],h);
+    int timer=0;
+    auto dfs2=[&](auto&self,int u,int top)
+      ->void{
+      head[u]=top,pos[u]=timer,ord[timer++]=u;
+      if(heavy[u]!=-1)self(self,heavy[u],top);
       for(int v:adj[u])
         if(v!=par[u]&&v!=heavy[u])
           self(self,v,v);};
     dfs2(dfs2,root,root);
     vector<T>base(n,id);
-    for(int i=0; i<n; ++i)base[pos[i]]=vals[i];
-    if(edge_mode)base[pos[root]]=id;
-    seg=SegTree<T,Merge>(base,id,merge);}
-
-  void set(int u,const T&val){
-    seg.set(pos[u],val);}
-
-  void set_edge(int u,int v,const T&val){
-    seg.set(pos[dep[u]>dep[v]?u:v],val);}
-
+    for(int i=0;i<sz(vals);++i)
+      base[pos[i]]=vals[i];
+    if(onEdge)base[pos[root]]=id;
+    seg=Seg<T,F>(base,id,merge);}
+  void upd(int u,const T&x){seg.upd(pos[u],x);}
+  void updEdge(int u,int v,const T&x){
+    seg.upd(pos[dep[u]>dep[v]?u:v],x);}
   int lca(int u,int v)const{
     while(head[u]!=head[v]){
       if(dep[head[u]]<dep[head[v]])swap(u,v);
       u=par[head[u]];}
     return dep[u]<dep[v]?u:v;}
-
-  template<class F>
-  void process_path(int u,int v,F&&f)const{
+  // Calls fn(l, r) on [l, r) path ranges.
+  template<class G>
+  void forPath(int u,int v,G&&fn)const{
     while(head[u]!=head[v]){
       if(dep[head[u]]<dep[head[v]])swap(u,v);
-      f(pos[head[u]],pos[u]+1);
+      fn(pos[head[u]],pos[u]+1);
       u=par[head[u]];}
     if(dep[u]>dep[v])swap(u,v);
-    int l=pos[u]+(edge_mode?1:0),r=pos[v]+1;
-    if(l<r)f(l,r);}
-
-  T query_path(int u,int v)const{
+    int l=pos[u]+onEdge,r=pos[v]+1;
+    if(l<r)fn(l,r);}
+  T qryPath(int u,int v)const{
     T res=seg.id;
-    process_path(u,
-      v,[&](int l,
-      int r){res=seg.merge(res,
-      seg.query(l,r));});
+    forPath(u,v,[&](int l,int r){
+      res=seg.merge(res,seg.qry(l,r));});
     return res;}
-
-  T query_subtree(int u)const{
-    int l=pos[u]+(edge_mode?1:0),r=pos[u]+sz[u];
-    return l<r?seg.query(l,r):seg.id;}};
+  T qrySub(int u)const{
+    int l=pos[u]+onEdge,r=pos[u]+sz[u];
+    return l<r?seg.qry(l,r):seg.id;}};

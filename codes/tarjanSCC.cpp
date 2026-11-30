@@ -1,48 +1,39 @@
-struct TarjanSCC{
+// Tarjan SCC on directed graph (0-indexed).
+// O(V + E) time/space; comp[] in topo order
+// (u -> v implies comp[u] <= comp[v]).
+struct SCC{
   int n=0,timer=0,comps=0;
-  vi tin,low,comp,st;
-  vector<bool>in_st;
-  TarjanSCC()=default;
-
-  explicit TarjanSCC(const vvi&adj){build(adj);}
-
+  vi tin,low,comp,stk;
+  SCC(const vvi&adj={}){build(adj);}
   void build(const vvi&adj){
-    n=static_cast<int>(adj.size());
-    timer=comps=0;
-    tin.assign(n,-1);
-    low.assign(n,0);
-    comp.assign(n,-1);
-    in_st.assign(n,false);
-    st.clear();
+    n=sz(adj),timer=comps=0;
+    tin=comp=vi(n,-1),low=vi(n,0),stk.clear();
     auto dfs=[&](auto&self,int u)->void{
       tin[u]=low[u]=timer++;
-      st.push_back(u);
-      in_st[u]=true;
+      stk.push_back(u);
       for(int v:adj[u])
         if(tin[v]==-1){
           self(self,v);
           low[u]=min(low[u],low[v]);
-        }else if(in_st[v])
+        }else if(comp[v]==-1)
           low[u]=min(low[u],tin[v]);
       if(low[u]==tin[u]){
-        while(true){
-          int v=st.back();
-          st.pop_back();
-          in_st[v]=false;
-          comp[v]=comps;
-          if(v==u)break;}
+        for(int v=-1; v!=u;){
+          v=stk.back(); stk.pop_back();
+          comp[v]=comps;}
         ++comps;}};
     for(int i=0; i<n; ++i)
       if(tin[i]==-1)dfs(dfs,i);
+    // Reverse Tarjan IDs into topo order.
     for(int&c:comp)c=comps-1-c;}
-
-  vvi condensed_dag(const vvi&adj)const{
-    vvi dag(comps);
+  // Deduplicated SCC DAG in topo order.
+  vvi dag(const vvi&adj)const{
+    vvi dagAdj(comps);
     for(int u=0; u<n; ++u)
       for(int v:adj[u])
         if(comp[u]!=comp[v])
-          dag[comp[u]].push_back(comp[v]);
-    for(auto&g:dag){
-      sort(all(g));
-      g.erase(unique(all(g)),g.end());}
-    return dag;}};
+          dagAdj[comp[u]].push_back(comp[v]);
+    for(auto&row:dagAdj){
+      sort(all(row));
+      row.erase(unique(all(row)),end(row));}
+    return dagAdj;}};

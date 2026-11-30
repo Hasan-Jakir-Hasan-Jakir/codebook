@@ -17,7 +17,7 @@
   control: "#B91C1C",
   preprocessor: "#9D174D",
   types: "#1D4ED8",
-  functions: "#7E22CE",
+  functions: "#000000",
   literals: "#166534",
   comments: "#6B7280",
 )
@@ -204,7 +204,7 @@
   let candidates = ()
 
   // struct / class / enum / union declarations & C-style struct usages
-  for m in clean.matches(regex("\\b(?:struct|union|enum(?:\\s+(?:class|struct))?|class)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\{|;|:|<|\\*|&|\\bfinal\\b|[A-Za-z_])")) {
+  for m in clean.matches(regex("\\b(?:struct|union|enum(?:\\s+(?:class|struct))?|class)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s*(?:\\{|;|:|<|\\*|&|\\bfinal\\b)|\\s+[A-Za-z_])")) {
     candidates.push(m.captures.at(0))
   }
 
@@ -254,6 +254,18 @@
   }
 
   found
+}
+
+#let extract_tparams(code) = {
+  let clean = strip_cpp_noise(code)
+  let found = (:)
+  for m in clean.matches(regex("\\b(?:class|typename)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:=|,|>)")) {
+    let name = m.captures.at(0)
+    if name != none and name != "" and not (name in cpp_reserved) {
+      found.insert(name, true)
+    }
+  }
+  found.keys()
 }
 
 #let collect_dep_ids(start_id, deps_by_id) = {
@@ -361,6 +373,9 @@
     for t in state.types_by_id.at(dep_id, default: ()) {
       merged_types.insert(t, true)
     }
+  }
+  for t in extract_tparams(entry.content) {
+    merged_types.insert(t, true)
   }
 
   show heading.where(level: 1): it => render_heading(entry, it.body, doc)

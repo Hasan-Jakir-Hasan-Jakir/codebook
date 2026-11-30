@@ -1,119 +1,79 @@
-// Requires: geoBase.cpp
-struct Circle{Pt c; double r=0;};
+// 2D circle ops; O(1), EPS=1e-9.
+// Coincident/concentric inter returns {}.
+struct Circle{Pt cen; double r=0;};
 
-inline Circle circumcircle(const Pt&a,
-  const Pt&b,const Pt&c){
-  Pt ab=b-a,ac=c-a;
-  double d=2.0*ab.cross(ac);
-  if(sgn(d)==0){
-    Pt p1=a,p2=b;
-    if((a-c).dist2()>(p1-p2).dist2())p1=a,p2=c;
-    if((b-c).dist2()>(p1-p2).dist2())p1=b,p2=c;
-    Pt mid=(p1+p2)*0.5;
-    return{mid,(p1-mid).dist()};}
-  Pt center=
-    a+Pt{ab.dist2()*ac.y-ac.dist2()*ab.y,
-    ab.x*ac.dist2()-ac.x*ab.dist2()}/d;
-  return{center,(center-a).dist()};}
+// Circumcircle (min circle if collinear).
+Circle circumcircle(Pt a,Pt b,Pt c){
+  Pt ab=sub(b,a),ac=sub(c,a);
+  double d=2*cross(ab,ac);
+  if(!sgn(d)){
+    if(sub(a,c).norm()>ab.norm())swap(b,c);
+    if(sub(b,c).norm()>sub(a,b).norm())a=c;
+    Pt mid=add(a,b).scale(0.5);
+    return{mid,dist(a,mid)};}
+  double b2=ab.norm(),c2=ac.norm();
+  Pt cen=add(a,Pt{b2*ac.y-c2*ab.y,
+    ab.x*c2-ac.x*b2}.scale(1.0/d));
+  return{cen,dist(cen,a)};}
 
-inline vector<Pt>
-  circle_line_inter(const Circle&cir,const Pt&a,
-  const Pt&b){
-  Pt ab=b-a;
-  double d2_ab=ab.dist2();
-  if(sgn(d2_ab)==0)return{};
-  Pt p=a+ab*((cir.c-a).dot(ab)/d2_ab);
-  double h2=cir.r*cir.r-(p-cir.c).dist2();
+// Line ab & circle cir inter: 0, 1, or 2 pts.
+vector<Pt>circleLine(Circle cir,Pt a,Pt b){
+  Pt ab=sub(b,a);
+  double d2=ab.norm();
+  if(!sgn(d2))return{};
+  Pt p=add(a,ab.scale(
+    dot(sub(cir.cen,a),ab)/d2));
+  double h2=cir.r*cir.r-sub(p,cir.cen).norm();
   if(h2<-EPS)return{};
   if(h2<=EPS)return{p};
-  Pt off=ab.unit()*sqrt(h2);
-  return{p-off,p+off};}
+  Pt off=ab.unit().scale(sqrt(h2));
+  return{sub(p,off),add(p,off)};}
 
-inline vector<Pt>
-  circle_circle_inter(const Circle&a,
-  const Circle&b){
-  if(a.c==b.c&&sgn(a.r-b.r)==0)return{};
-  Pt d=b.c-a.c;
-  double d2=d.dist2();
-  if(sgn(d2)==0)return{};
-  double dist=sqrt(d2);
-  if(dist>a.r+b.r+EPS||dist<abs(a.r-b.r)-EPS)
+// Circle c1 & c2 inter: 0, 1, or 2 ({} same).
+vector<Pt>circleInter(Circle c1,Circle c2){
+  if(eq(c1.cen,c2.cen)&&!sgn(c1.r-c2.r))
     return{};
-  double p=(d2+a.r*a.r-b.r*b.r)/(2.0*d2);
-  double h2=a.r*a.r-p*p*d2;
-  Pt mid=a.c+d*p;
+  Pt d=sub(c2.cen,c1.cen);
+  double d2=d.norm();
+  if(!sgn(d2))return{};
+  double len=sqrt(d2);
+  if(len>c1.r+c2.r+EPS||len<abs(c1.r-c2.r)-EPS)
+    return{};
+  double p=(d2+c1.r*c1.r-c2.r*c2.r)/(2*d2);
+  double h2=c1.r*c1.r-p*p*d2;
+  Pt mid=add(c1.cen,d.scale(p));
   if(h2<=EPS)return{mid};
-  Pt per=d.perp()*sqrt(h2/d2);
-  return{mid-per,mid+per};}
+  Pt off=d.perp().scale(sqrt(h2/d2));
+  return{sub(mid,off),add(mid,off)};}
 
-inline vector<Pt>
-  point_circle_tangents(const Circle&c,
-  const Pt&p){
-  Pt v=p-c.c;
-  double d2=v.dist2(),r2=c.r*c.r;
-  if(d2<r2-EPS)return{};
-  if(abs(d2-r2)<=EPS)return{c.c+v.unit()*c.r};
-  double l=r2/d2,h=c.r*sqrt(d2-r2)/d2;
-  return{c.c+v*l+v.perp()*h,
-    c.c+v*l-v.perp()*h};}
-// Returns {point_on_a, point_on_b} tangent
-// pairs (inner or outer).
-
-inline vector<pair<Pt,
-  Pt>>circle_circle_tangents(const Circle&a,
-  const Circle&b,bool inner){
-  Pt d=b.c-a.c;
-  double dr=inner?(a.r+b.r):(a.r-b.r);
-  double d2=d.dist2(),h2=d2-dr*dr;
-  if(sgn(d2)==0||h2<-EPS)return{};
+// Common tangents (inner/outer): {pt1, pt2}.
+vector<pair<Pt,Pt>>circleTan(Circle c1,
+  Circle c2,bool inner=0){
+  Pt d=sub(c2.cen,c1.cen);
+  double dr=inner?c1.r+c2.r:c1.r-c2.r;
+  double d2=d.norm(),h2=d2-dr*dr;
+  if(!sgn(d2)||h2<-EPS)return{};
   double h=sqrt(max(0.0,h2));
   vector<pair<Pt,Pt>>res;
-  for(double sign:{-1.0,1.0}){
-    Pt v=(d*dr+d.perp()*(h*sign))/d2;
-    res.push_back({a.c+v*a.r,
-      b.c+v*(inner?-b.r:b.r)});
+  for(double s:{-1.0,1.0}){
+    Pt v=add(d.scale(dr),
+      d.perp().scale(h*s)).scale(1.0/d2);
+    res.push_back({add(c1.cen,v.scale(c1.r)),
+      add(c2.cen,v.scale(inner?-c2.r:c2.r))});
     if(h<=EPS)break;}
   return res;}
 
-inline double circle_circle_area(const Circle&a,
-  const Circle&b){
-  double d=(a.c-b.c).dist();
-  if(d>=a.r+b.r-EPS)return 0.0;
-  if(d<=abs(a.r-b.r)+EPS){
-    double mn=min(a.r,b.r);
-    return PI*mn*mn;}
-  double alpha=
-    2.0*
-    acos(clamp((d*d+a.r*a.r-b.r*b.r)/
-    (2.0*d*a.r),-1.0,1.0));
-  double beta=
-    2.0*
-    acos(clamp((d*d+b.r*b.r-a.r*a.r)/
-    (2.0*d*b.r),-1.0,1.0));
-  return 0.5*
-    (a.r*a.r*(alpha-sin(alpha))+b.r*b.r*
-    (beta-sin(beta)));}
-
-inline double circle_poly_area(const Circle&c,
-  const vector<Pt>&poly){
-  int n=static_cast<int>(poly.size());
-  double r2=c.r*c.r;
-  auto tri=[&](Pt p,Pt q)->double{
-    if(p==q)return 0.0;
-    Pt d=q-p;
-    double d2=d.dist2();
-    double a=d.dot(p)/d2,b=(p.dist2()-r2)/d2;
-    double det=a*a-b;
-    if(det<=0)
-      return atan2(p.cross(q),p.dot(q))*r2*0.5;
-    double s=sqrt(det);
-    auto arg=[&](double t){
-      return p+d*clamp(t,0.0,1.0);};
-    Pt p1=arg(-a-s),p2=arg(-a+s);
-    return(atan2(p.cross(p1),
-      p.dot(p1))*r2+p1.cross(p2)+
-      atan2(p2.cross(q),p2.dot(q))*r2)*0.5;};
-  double ans=0;
-  for(int i=0; i<n; ++i)
-    ans+=tri(poly[i]-c.c,poly[(i+1)%n]-c.c);
-  return abs(ans);}
+// Intersection area of circles c1 and c2.
+double circleInterArea(Circle c1,Circle c2){
+  double d=dist(c1.cen,c2.cen);
+  if(d>=c1.r+c2.r-EPS)return 0;
+  if(d<=abs(c1.r-c2.r)+EPS){
+    double r=min(c1.r,c2.r);
+    return PI*r*r;}
+  double r1=c1.r,r2=c2.r;
+  double a=2*acos(clamp((d*d+r1*r1-r2*r2)/
+    (2*d*r1),-1.0,1.0));
+  double b=2*acos(clamp((d*d+r2*r2-r1*r1)/
+    (2*d*r2),-1.0,1.0));
+  return 0.5*(r1*r1*(a-sin(a))+
+    r2*r2*(b-sin(b)));}

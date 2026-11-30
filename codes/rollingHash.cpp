@@ -1,63 +1,58 @@
-struct RollingHash{
-  static constexpr i64 M1=1000000007,
-    M2=1000000009;
-
-  static a64_2 init_bases(){
-    mt19937_64 rng(
-      chrono::steady_clock::now().
-      time_since_epoch().count());
-    return{uniform_int_distribution<i64>(256,
-      1000000000)(rng),
-      uniform_int_distribution<i64>(256,
-      1000000000)(rng)};}
-  inline static const a64_2 BASES=init_bases();
-  inline static v64 p1{1},p2{1};
-
-  static void ensure_pow(int n){
-    while(static_cast<int>(p1.size())<=n){
-      p1.push_back(p1.back()*BASES[0]%M1);
-      p2.push_back(p2.back()*BASES[1]%M2);}}
-  v64 h1,h2;
-  RollingHash()=default;
-
-  explicit RollingHash(const string&s){init(s);}
-
+// Double rolling hash (mod 1e9+7 and 1e9+9).
+// Build O(n), get O(1), lcp/cmp O(log n).
+// Random bases in [256, MOD); [l, r) 0-idx.
+struct Hash{
+  static constexpr ll MOD1=MOD,MOD2=1e9+9;
+  static pll genBase(){
+    mt19937_64 rng(chrono::steady_clock::now()
+      .time_since_epoch().count());
+    auto rnd=[&](){
+      return uniform_int_distribution<ll>(
+        256,MOD-1)(rng);};
+    return{rnd(),rnd()};}
+  inline static const pll BASE=genBase();
+  inline static vll pw1{1},pw2{1};
+  vll h1,h2;
+  Hash(const string&s=""){init(s);}
+  // Precomputes prefix hashes; byte+1 avoids 0.
   void init(const string&s){
-    int n=static_cast<int>(s.size());
-    ensure_pow(n);
+    int n=sz(s);
+    while(sz(pw1)<=n){
+      pw1.push_back(
+        pw1.back()*BASE.first%MOD1);
+      pw2.push_back(
+        pw2.back()*BASE.second%MOD2);}
     h1.assign(n+1,0);
     h2.assign(n+1,0);
     for(int i=0; i<n; ++i){
-      i64 c=static_cast<unsigned char>(s[i])+1;
-      h1[i+1]=(h1[i]*BASES[0]+c)%M1;
-      h2[i+1]=(h2[i]*BASES[1]+c)%M2;}}
+      ll c=(unsigned char)s[i]+1;
+      h1[i+1]=(h1[i]*BASE.first+c)%MOD1;
+      h2[i+1]=(h2[i]*BASE.second+c)%MOD2;}}
   // Hash of s[l..r) (0-indexed half-open).
-
-  a64_2 get(int l,int r)const{
-    i64 x1=(h1[r]-h1[l]*p1[r-l]%M1+M1)%M1;
-    i64 x2=(h2[r]-h2[l]*p2[r-l]%M2+M2)%M2;
+  pll get(int l,int r)const{
+    ll x1=(h1[r]-h1[l]*pw1[r-l]%MOD1+MOD1)%MOD1;
+    ll x2=(h2[r]-h2[l]*pw2[r-l]%MOD2+MOD2)%MOD2;
     return{x1,x2};}
+  int lcp(int i,int j)const;};
 
-  int lcp(int i,int j)const{
-    return lcp(*this,i,*this,j);}
+int lcp(const Hash&a,int i,
+  const Hash&b,int j){
+  int lo=0,hi=min(sz(a.h1)-1-i,sz(b.h1)-1-j);
+  while(lo<hi){
+    int mid=(lo+hi+1)>>1;
+    if(a.get(i,i+mid)==b.get(j,j+mid))lo=mid;
+    else hi=mid-1;}
+  return lo;}
 
-  static int lcp(const RollingHash&a,int i,
-    const RollingHash&b,int j){
-    int n1=static_cast<int>(a.h1.size())-1-i;
-    int n2=static_cast<int>(b.h1.size())-1-j;
-    int lo=0,hi=min(n1,n2);
-    while(lo<hi){
-      int mid=(lo+hi+1)>>1;
-      if(a.get(i,i+mid)==b.get(j,j+mid))lo=mid;
-      else hi=mid-1;}
-    return lo;}
+int Hash::lcp(int i,int j)const{
+  return ::lcp(*this,i,*this,j);}
 
-  static int cmp_sub(const RollingHash&a,
-    const string&sa,int l1,int r1,
-    const RollingHash&b,const string&sb,int l2,
-    int r2){
-    int len=min({r1-l1,r2-l2,lcp(a,l1,b,l2)});
-    if(len<r1-l1&&len<r2-l2)
-      return sa[l1+len]<sb[l2+len]?-1:1;
-    if(r1-l1==r2-l2)return 0;
-    return(r1-l1)<(r2-l2)?-1:1;}};
+// Lex cmp a[l1..r1) vs b[l2..r2): -1,0,1.
+int cmp(const Hash&a,const string&sa,int l1,
+  int r1,const Hash&b,const string&sb,int l2,
+  int r2){
+  int common=min({r1-l1,r2-l2,lcp(a,l1,b,l2)});
+  if(common<r1-l1&&common<r2-l2)
+    return uint8_t(sa[l1+common])<
+      uint8_t(sb[l2+common])?-1:1;
+  return(r1-l1<r2-l2)?-1:(r1-l1>r2-l2);}

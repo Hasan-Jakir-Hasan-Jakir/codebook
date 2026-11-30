@@ -1,143 +1,128 @@
-inline pair<bool,
-  vi>bipartite_check(const vvi&adj){
-  int n=static_cast<int>(adj.size());
+// Bipartiteness (0-idx, undir): O(V+E).
+// Returns {isBip, col (0/1)}.
+pair<bool,vi>bipCheck(const vvi&adj){
+  int n=sz(adj);
   vi col(n,-1);
-  for(int i=0; i<n; ++i){
+  for(int i=0;i<n;++i){
     if(col[i]!=-1)continue;
     col[i]=0;
-    vi q{i};
-    for(size_t head=0; head<q.size(); ++head){
-      int u=q[head];
+    vi que{i};
+    for(int head=0;head<sz(que);++head){
+      int u=que[head];
       for(int v:adj[u])
-        if(col[v]==-1){
-          col[v]=col[u]^1;
-          q.push_back(v);
-        }else if(col[v]==col[u])
-          return{false,{}};}}
-  return{true,col};}
+        if(col[v]==-1)
+          col[v]=col[u]^1,que.push_back(v);
+        else if(col[v]==col[u])return{0,{}};}}
+  return{1,col};}
 
-inline vi find_odd_cycle(const vvi&adj){
-  int n=static_cast<int>(adj.size());
-  vi col(n,-1),par(n,-1),dep(n,0);
-  for(int s=0; s<n; ++s){
+// Simple odd cycle in O(V+E), {} if bip.
+// Self-loop -> {u}; BFS tree + LCA.
+vi oddCycle(const vvi&adj){
+  int n=sz(adj);
+  vi col(n,-1),par(n,-1),dep(n);
+  for(int s=0;s<n;++s){
     if(col[s]!=-1)continue;
     col[s]=0;
-    vi q{s};
-    for(size_t head=0; head<q.size(); ++head){
-      int u=q[head];
+    vi que{s};
+    for(int head=0;head<sz(que);++head){
+      int u=que[head];
       for(int v:adj[u]){
         if(u==v)return{u};
-        if(col[v]==-1){
-          col[v]=col[u]^1;
-          par[v]=u;
-          dep[v]=dep[u]+1;
-          q.push_back(v);
-        }else if(col[v]==col[u]){
-          vi left,right;
+        if(col[v]==-1)
+          col[v]=col[u]^1,par[v]=u,
+          dep[v]=dep[u]+1,que.push_back(v);
+        else if(col[v]==col[u]){
+          vi pathU,pathV;
           int a=u,b=v;
           while(dep[a]>dep[b])
-            left.push_back(a),a=par[a];
+            pathU.push_back(a),a=par[a];
           while(dep[b]>dep[a])
-            right.push_back(b),b=par[b];
-          while(a!=b){
-            left.push_back(a),a=par[a];
-            right.push_back(b),b=par[b];}
-          left.push_back(a);
-          reverse(all(right));
-          left.insert(left.end(),all(right));
-          return left;}}}}
+            pathV.push_back(b),b=par[b];
+          while(a!=b)
+            pathU.push_back(a),a=par[a],
+            pathV.push_back(b),b=par[b];
+          pathU.push_back(a);
+          pathU.insert(end(pathU),
+            pathV.rbegin(),pathV.rend());
+          return pathU;}}}}
   return{};}
-// Finds any simple even cycle in O(V + E), or
-// empty if none exists.
 
-inline vi find_even_cycle(const vvi&adj){
-  int n=static_cast<int>(adj.size());
+// Simple even cycle in O(V+E), {} if none.
+// Multi-edge -> {u, v}.
+vi evenCycle(const vvi&adj){
+  int n=sz(adj),timer=0;
   vi seen(n,-1);
-  vvi g(n);
-  for(int u=0; u<n; ++u)
+  vvi simAdj(n);
+  for(int u=0;u<n;++u)
     for(int v:adj[u]){
       if(u==v)continue;
       if(seen[v]==u)return{u,v};
-      seen[v]=u;
-      g[u].push_back(v);}
-  vi tin(n,-1),par(n,-1),dep(n,0),cover(n,-1);
-  vai2 back_edges;
-  int timer=0;
+      seen[v]=u,simAdj[u].push_back(v);}
+  vi tin(n,-1),par(n,-1),dep(n),coverId(n,-1);
   vi ans;
-  auto tree_path=[&](int a,int b){
-    vi p;
-    for(int x=a; x!=b; x=par[x])p.push_back(x);
-    p.push_back(b);
-    return p;};
+  vpii backEdges;
+  auto path=[&](int a,int b){
+    vi res;
+    for(;a!=b;a=par[a])res.push_back(a);
+    return res.push_back(b),res;};
   auto dfs=[&](auto&self,int u)->bool{
     tin[u]=timer++;
-    for(int v:g[u]){
+    for(int v:simAdj[u]){
       if(v==par[u])continue;
       if(tin[v]==-1){
-        par[v]=u;
-        dep[v]=dep[u]+1;
-        if(self(self,v))return true;
+        par[v]=u,dep[v]=dep[u]+1;
+        if(self(self,v))return 1;
       }else if(tin[v]<tin[u]){
-        if((dep[u]-dep[v]+1)%2==0){
-          ans=tree_path(u,v);
-          return true;}
-        int id=
-          static_cast<int>(back_edges.size());
-        back_edges.push_back({u,v});
-        for(int x=u; x!=v; x=par[x]){
-          if(cover[x]!=-1){
-            auto[u1,v1]=back_edges[cover[x]];
-            int u2=u,v2=v;
-            int a=u1,b=u2;
+        if((dep[u]-dep[v]+1)%2==0)
+          return ans=path(u,v),1;
+        int edgeId=sz(backEdges);
+        backEdges.push_back({u,v});
+        for(int w=u;w!=v;w=par[w]){
+          // Overlapping odd cycles -> even.
+          if(coverId[w]!=-1){
+            auto[u1,v1]=backEdges[coverId[w]];
+            int u2=u,v2=v,a=u1,b=u2;
             while(dep[a]>dep[b])a=par[a];
             while(dep[b]>dep[a])b=par[b];
             while(a!=b)a=par[a],b=par[b];
-            int bot=a;
             if(dep[v1]<dep[v2])
               swap(u1,u2),swap(v1,v2);
-            // dep[v1] >= dep[v2]: path u2 ->
-            // bot -> u1 -> v1 -> v2
-            vi p1=tree_path(u2,bot);
-            vi p2=tree_path(u1,bot);
-            p2.pop_back();
-            reverse(all(p2));
-            vi p3=tree_path(v1,v2);
-            ans=move(p1);
-            ans.insert(ans.end(),all(p2));
-            ans.insert(ans.end(),all(p3));
-            return true;}
-          cover[x]=id;}}}
-    return false;};
-  for(int i=0; i<n; ++i)
+            ans=path(u2,a);
+            vi pathU1=path(u1,a);
+            vi pathV=path(v1,v2);
+            ans.insert(end(ans),
+              pathU1.rbegin()+1,pathU1.rend());
+            ans.insert(end(ans),all(pathV));
+            return 1;}
+          coverId[w]=edgeId;}}}
+    return 0;};
+  for(int i=0;i<n;++i)
     if(tin[i]==-1&&dfs(dfs,i))return ans;
   return{};}
-// Unweighted girth in O(V(V + E)); returns -1
-// if acyclic.
 
-inline int shortest_cycle(const vvi&adj){
-  int n=static_cast<int>(adj.size());
-  int ans=n+1;
-  vi seen(n,-1);
-  for(int u=0; u<n; ++u)
+// Unweighted girth: O(V(V+E)) time, O(V) mem.
+// Loop -> 1, multi -> 2, acyclic -> -1.
+int girth(const vvi&adj){
+  int n=sz(adj),ans=n+3;
+  vi seen(n,-1),dist(n),par(n);
+  for(int u=0;u<n;++u)
     for(int v:adj[u]){
       if(u==v)return 1;
-      if(seen[v]==u)ans=min(ans,2);
+      if(seen[v]==u)ans=2;
       seen[v]=u;}
   if(ans<=2)return ans;
-  vi dist(n),par(n);
-  for(int s=0; s<n; ++s){
-    fill(all(dist),-1);
-    fill(all(par),-1);
+  for(int s=0;s<n;++s){
+    fill(all(dist),-1),fill(all(par),-1);
     dist[s]=0;
-    vi q{s};
-    for(size_t head=0; head<q.size(); ++head){
-      int u=q[head];
+    vi que{s};
+    for(int head=0;head<sz(que);++head){
+      int u=que[head];
+      // Prune BFS beyond half current best.
       if(2*dist[u]+1>=ans)break;
       for(int v:adj[u])
-        if(dist[v]==-1){
-          dist[v]=dist[u]+1;
-          par[v]=u;
-          q.push_back(v);
-        }else if(v!=par[u])
+        if(dist[v]==-1)
+          dist[v]=dist[u]+1,par[v]=u,
+          que.push_back(v);
+        else if(v!=par[u])
           ans=min(ans,dist[u]+dist[v]+1);}}
   return ans>n?-1:ans;}

@@ -1,94 +1,91 @@
-inline i64 bsgs_pow(i64 a,i64 e,i64 m){
-  a%=m;
-  if(a<0)a+=m;
-  i64 r=1%m;
-  while(e>0){
-    if(e&1)
-      r=static_cast<i64>(__int128_t(r)*a%m);
-    a=static_cast<i64>(__int128_t(a)*a%m);
-    e>>=1;}
-  return r;}
-// Smallest x >= 0 with a^x === b (mod m), or -1
-// if none.
+// BSGS, Ext-BSGS, Tonelli-Shanks, Prim Root.
+// O(sqrt m) BSGS, O(log^2 p) Tonelli-Shanks.
+// tonelli & primRoot require prime p.
+ll modPow(ll base,ll exp,ll mod){
+  if((base%=mod)<0)base+=mod;
+  ll res=1%mod;
+  for(; exp>0; exp>>=1,
+    base=(__int128)base*base%mod)
+    if(exp&1)res=(__int128)res*base%mod;
+  return res;}
 
-inline i64 discrete_log(i64 a,i64 b,i64 m){
-  a=(a%m+m)%m;
-  b=(b%m+m)%m;
-  if(m==1||b==1)return 0;
-  i64 k=1,add=0;
-  while(true){
-    i64 g=gcd(a,m);
-    if(g==1)break;
-    if(b==k)return add;
-    if(b%g!=0)return-1;
-    b/=g;
-    m/=g;
-    k=static_cast<i64>(__int128_t(k)*(a/g)%m);
+// Min x>=0: coef*base^x=rhs (mod mod); gcd=1.
+ll bsgs(ll base,ll rhs,ll mod,ll coef=1){
+  base=(base%mod+mod)%mod;
+  rhs=(rhs%mod+mod)%mod;
+  coef=(coef%mod+mod)%mod;
+  if(mod==1||rhs==coef)return 0;
+  ll block=sqrtl(mod)+1,cur=rhs;
+  unordered_map<ll,ll>baby;
+  baby.reserve(block+1);
+  for(ll i=0; i<block; ++i)
+    baby[cur]=i,cur=(__int128)cur*base%mod;
+  ll step=modPow(base,block,mod);
+  cur=coef;
+  for(ll i=1; i<=block; ++i){
+    cur=(__int128)cur*step%mod;
+    if(auto it=baby.find(cur); it!=baby.end())
+      return i*block-it->second;}
+  return -1;}
+
+// Min x>=0: base^x=rhs (mod mod), any mod>=1.
+ll exBsgs(ll base,ll rhs,ll mod){
+  base=(base%mod+mod)%mod;
+  rhs=(rhs%mod+mod)%mod;
+  if(mod==1||rhs==1)return 0;
+  ll coef=1,add=0,gcdVal;
+  while((gcdVal=gcd(base,mod))>1){
+    if(rhs==coef)return add;
+    if(rhs%gcdVal)return -1;
+    rhs/=gcdVal;mod/=gcdVal;
+    coef=(__int128)coef*(base/gcdVal)%mod;
     ++add;}
-  if(b==k)return add;
-  i64 n=
-    static_cast<i64>
-    (sqrt(static_cast<long double>(m)))+1;
-  unordered_map<i64,i64>mp;
-  mp.reserve(static_cast<size_t>(n)+1);
-  i64 cur=b;
-  for(i64 q=0; q<n; ++q){
-    mp[cur]=q;
-    cur=static_cast<i64>(__int128_t(cur)*a%m);}
-  i64 step=bsgs_pow(a,n,m);
-  cur=k;
-  for(i64 p=1; p<=n; ++p){
-    cur=
-      static_cast<i64>(__int128_t(cur)*step%m);
-    auto it=mp.find(cur);
-    if(it!=mp.end())return add+p*n-it->second;}
-  return-1;}
-// Primitive root modulo prime p.
+  ll res=bsgs(base,rhs,mod,coef);
+  return res==-1?-1:res+add;}
 
-inline i64 primitive_root(i64 p){
-  if(p==2)return 1;
-  i64 phi=p-1,tmp=phi;
-  v64 pf;
-  for(i64 d=2; d*d<=tmp; ++d)
-    if(tmp%d==0){
-      pf.push_back(d);
-      while(tmp%d==0)tmp/=d;}
-  if(tmp>1)pf.push_back(tmp);
-  for(i64 g=2; g<p; ++g){
-    bool ok=true;
-    for(i64 q:pf)
-      if(bsgs_pow(g,phi/q,p)==1){
-        ok=false;
-        break;}
-    if(ok)return g;}
-  return-1;}
-// Tonelli-Shanks: x with x^2 === a (mod p) for
-// prime p, or -1 if non-residue.
+// x with x^2=val (mod prime), or -1.
+ll tonelli(ll val,ll prime){
+  if((val%=prime)<0)val+=prime;
+  if(!val||prime==2)return val;
+  if(modPow(val,(prime-1)/2,prime)!=1)
+    return -1;
+  if(prime%4==3)
+    return modPow(val,prime/4+1,prime);
+  ll odd=prime-1,nonRes=2;
+  int exp2=__builtin_ctzll(odd);
+  odd>>=exp2;
+  while(modPow(nonRes,(prime-1)/2,prime)
+    !=prime-1)
+    ++nonRes;
+  ll gen=modPow(nonRes,odd,prime);
+  ll err=modPow(val,odd,prime);
+  ll res=modPow(val,(odd+1)/2,prime);
+  while(err!=1){
+    int ord=1;
+    ll cur=(__int128)err*err%prime;
+    while(cur!=1)
+      cur=(__int128)cur*cur%prime,++ord;
+    ll fac=modPow(gen,1LL<<(exp2-ord-1),prime);
+    exp2=ord;
+    gen=(__int128)fac*fac%prime;
+    err=(__int128)err*gen%prime;
+    res=(__int128)res*fac%prime;}
+  return res;}
 
-inline i64 mod_sqrt(i64 a,i64 p){
-  a=(a%p+p)%p;
-  if(a==0)return 0;
-  if(p==2)return a;
-  if(bsgs_pow(a,(p-1)/2,p)!=1)return-1;
-  if(p%4==3)return bsgs_pow(a,(p+1)/4,p);
-  i64 q=p-1;
-  int s=0;
-  while((q&1)==0)q>>=1,++s;
-  i64 z=2;
-  while(bsgs_pow(z,(p-1)/2,p)!=p-1)++z;
-  int m=s;
-  i64 c=bsgs_pow(z,q,p);
-  i64 t=bsgs_pow(a,q,p);
-  i64 r=bsgs_pow(a,(q+1)/2,p);
-  while(t!=1){
-    int i=1;
-    i64 tt=static_cast<i64>(__int128_t(t)*t%p);
-    while(tt!=1){
-      tt=static_cast<i64>(__int128_t(tt)*tt%p);
-      ++i;}
-    i64 b=bsgs_pow(c,i64(1)<<(m-i-1),p);
-    m=i;
-    c=static_cast<i64>(__int128_t(b)*b%p);
-    t=static_cast<i64>(__int128_t(t)*c%p);
-    r=static_cast<i64>(__int128_t(r)*b%p);}
-  return r;}
+// Min primitive root mod prime; O(sqrt p).
+ll primRoot(ll prime){
+  if(prime==2)return 1;
+  ll phi=prime-1,rem=phi;
+  vll factors;
+  for(ll fac=2; fac<=rem/fac; ++fac)
+    if(rem%fac==0){
+      factors.push_back(fac);
+      while(rem%fac==0)rem/=fac;}
+  if(rem>1)factors.push_back(rem);
+  for(ll cand=2; cand<prime; ++cand){
+    bool ok=1;
+    for(ll fac:factors)
+      if(modPow(cand,phi/fac,prime)==1){
+        ok=0;break;}
+    if(ok)return cand;}
+  return -1;}

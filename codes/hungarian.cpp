@@ -1,42 +1,40 @@
-// 0-indexed O(n^2 m) Hungarian algorithm
-// (requires n <= m).
-// Returns {min_cost, col_for_row}.
-
-inline pair<i64,vi>hungarian(const vv64&a){
-  int n=static_cast<int>(a.size());
-  if(n==0)return{0,{}};
-  int m=static_cast<int>(a[0].size());
-  v64 u(n+1,0),v(m+1,0);
-  vi p(m+1,0),way(m+1,0);
+// Min-cost assignment (Hungarian), 0-indexed.
+// O(n^2 m) time, O(n+m) space; needs n <= m.
+// Neg costs ok; returns {min_cost, row_col}.
+pair<ll,vi>hungarian(const vvll&cost){
+  int n=sz(cost),m=sz(cost[0]);
+  vll potR(n+1),potC(m+1);
+  vi matchC(m+1),prvC(m+1);
   for(int i=1; i<=n; ++i){
-    p[0]=i;
-    int j0=0;
-    v64 minv(m+1,INF);
-    vector<bool>used(m+1,false);
+    matchC[0]=i;
+    int col=0;
+    vll slack(m+1,INF);
+    vi used(m+1);
     do{
-      used[j0]=true;
-      int i0=p[j0],j1=0;
-      i64 delta=INF;
+      used[col]=1;
+      int row=matchC[col],nxtC=0;
+      ll delta=INF;
       for(int j=1; j<=m; ++j){
         if(used[j])continue;
-        i64 cur=a[i0-1][j-1]-u[i0]-v[j];
-        if(cur<minv[j]){
-          minv[j]=cur;
-          way[j]=j0;}
-        if(minv[j]<delta){
-          delta=minv[j];
-          j1=j;}}
+        ll cur=cost[row-1][j-1]
+          -potR[row]-potC[j];
+        if(cur<slack[j])
+          slack[j]=cur,prvC[j]=col;
+        if(slack[j]<delta)
+          delta=slack[j],nxtC=j;}
+      // Shift potentials; delta >= 0.
       for(int j=0; j<=m; ++j)
-        if(used[j]){
-          u[p[j]]+=delta;
-          v[j]-=delta;
-        }else minv[j]-=delta;
-      j0=j1;}while(p[j0]!=0);
+        if(used[j])
+          potR[matchC[j]]+=delta,potC[j]-=delta;
+        else slack[j]-=delta;
+      col=nxtC;
+    }while(matchC[col]);
     do{
-      int j1=way[j0];
-      p[j0]=p[j1];
-      j0=j1;}while(j0);}
+      int prv=prvC[col];
+      matchC[col]=matchC[prv],col=prv;
+    }while(col);}
   vi ans(n);
   for(int j=1; j<=m; ++j)
-    if(p[j])ans[p[j]-1]=j-1;
-  return{-v[0],ans};}
+    if(matchC[j])ans[matchC[j]-1]=j-1;
+  // -potC[0] tracks total min assignment cost.
+  return{-potC[0],ans};}

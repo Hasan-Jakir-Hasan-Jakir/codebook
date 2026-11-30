@@ -1,84 +1,77 @@
-// Requires: modint.cpp
-
-template<int M=MOD>
-void fwht_xor(vector<ModInt<M>>&a,
-  bool inv=false){
-  int n=static_cast<int>(a.size());
+// Fast Walsh-Hadamard & subset convolution.
+// FWHT O(n log n); subsetConv O(n log^2 n).
+// |a|=2^k; XOR invert needs gcd(n,mod)==1.
+void fwhtXor(vll&a,bool invert=0,ll mod=MOD){
+  int n=sz(a);
   for(int len=1; len<n; len<<=1)
     for(int i=0; i<n; i+=len<<1)
       for(int j=0; j<len; ++j){
-        auto u=a[i+j],v=a[i+j+len];
-        a[i+j]=u+v;
-        a[i+j+len]=u-v;}
-  if(inv){
-    ModInt<M>inv_n=ModInt<M>(n).inv();
-    for(auto&x:a)x*=inv_n;}}
+        ll x=a[i+j],y=a[i+j+len];
+        a[i+j]=add(x,y,mod);
+        a[i+j+len]=sub(x,y,mod);}
+  if(invert){
+    ll invN=inv(n,mod);
+    for(ll&x:a)x=mul(x,invN,mod);}}
 
-template<int M=MOD>
-void fwht_and(vector<ModInt<M>>&a,
-  bool inv=false){
-  int n=static_cast<int>(a.size());
+void fwhtAnd(vll&a,bool invert=0,ll mod=MOD){
+  int n=sz(a);
   for(int len=1; len<n; len<<=1)
     for(int i=0; i<n; i+=len<<1)
       for(int j=0; j<len; ++j){
-        auto u=a[i+j],v=a[i+j+len];
-        if(!inv)a[i+j]=u+v;else a[i+j]=u-v;}}
+        ll x=a[i+j],y=a[i+j+len];
+        a[i+j]=invert?sub(x,y,mod)
+          :add(x,y,mod);}}
 
-template<int M=MOD>
-void fwht_or(vector<ModInt<M>>&a,
-  bool inv=false){
-  int n=static_cast<int>(a.size());
+void fwhtOr(vll&a,bool invert=0,ll mod=MOD){
+  int n=sz(a);
   for(int len=1; len<n; len<<=1)
     for(int i=0; i<n; i+=len<<1)
       for(int j=0; j<len; ++j){
-        auto u=a[i+j],v=a[i+j+len];
-        if(!inv)a[i+j+len]=u+v;
-        else a[i+j+len]=v-u;}}
+        ll x=a[i+j],y=a[i+j+len];
+        a[i+j+len]=invert?sub(y,x,mod)
+          :add(x,y,mod);}}
 
-template<int M=MOD>
-vector<ModInt<M>>conv_xor(vector<ModInt<M>>a,
-  vector<ModInt<M>>b){
+template<class F>
+vll fwhtConv(vll a,vll b,F fn,ll mod=MOD){
   if(a.empty()||b.empty())return{};
   int n=1;
-  while(n<static_cast<int>(max(a.size(),
-    b.size())))
-    n<<=1;
-  a.resize(n);
-  b.resize(n);
-  fwht_xor(a,false);
-  fwht_xor(b,false);
-  for(int i=0; i<n; ++i)a[i]*=b[i];
-  fwht_xor(a,true);
+  while(n<max(sz(a),sz(b)))n<<=1;
+  a.resize(n);b.resize(n);
+  fn(a,0,mod);fn(b,0,mod);
+  for(int i=0; i<n; ++i)
+    a[i]=mul(a[i],b[i],mod);
+  fn(a,1,mod);
   return a;}
 
-template<int M=MOD>
-vector<ModInt<M>>conv_and(vector<ModInt<M>>a,
-  vector<ModInt<M>>b){
-  if(a.empty()||b.empty())return{};
-  int n=1;
-  while(n<static_cast<int>(max(a.size(),
-    b.size())))
-    n<<=1;
-  a.resize(n);
-  b.resize(n);
-  fwht_and(a,false);
-  fwht_and(b,false);
-  for(int i=0; i<n; ++i)a[i]*=b[i];
-  fwht_and(a,true);
-  return a;}
+vll convXor(vll a,vll b,ll mod=MOD){
+  return fwhtConv(move(a),move(b),fwhtXor,mod);}
 
-template<int M=MOD>
-vector<ModInt<M>>conv_or(vector<ModInt<M>>a,
-  vector<ModInt<M>>b){
+vll convAnd(vll a,vll b,ll mod=MOD){
+  return fwhtConv(move(a),move(b),fwhtAnd,mod);}
+
+vll convOr(vll a,vll b,ll mod=MOD){
+  return fwhtConv(move(a),move(b),fwhtOr,mod);}
+
+// c[s] = sum_{t<=s} a[t]*b[s^t]; pads to 2^k.
+vll subsetConv(const vll&a,const vll&b,
+  ll mod=MOD){
   if(a.empty()||b.empty())return{};
-  int n=1;
-  while(n<static_cast<int>(max(a.size(),
-    b.size())))
-    n<<=1;
-  a.resize(n);
-  b.resize(n);
-  fwht_or(a,false);
-  fwht_or(b,false);
-  for(int i=0; i<n; ++i)a[i]*=b[i];
-  fwht_or(a,true);
-  return a;}
+  int n=1,bits=0;
+  while(n<max(sz(a),sz(b)))n<<=1,++bits;
+  vvll hatA(bits+1,vll(n)),hatB=hatA,hatC=hatA;
+  for(int i=0; i<sz(a); ++i)
+    hatA[__builtin_popcount(i)][i]=a[i];
+  for(int i=0; i<sz(b); ++i)
+    hatB[__builtin_popcount(i)][i]=b[i];
+  for(int k=0; k<=bits; ++k)
+    fwhtOr(hatA[k],0,mod),fwhtOr(hatB[k],0,mod);
+  for(int k=0; k<=bits; ++k){
+    for(int j=0; j<=k; ++j)
+      for(int i=0; i<n; ++i)
+        hatC[k][i]=add(hatC[k][i],
+          mul(hatA[j][i],hatB[k-j][i],mod),mod);
+    fwhtOr(hatC[k],1,mod);}
+  vll res(n);
+  for(int i=0; i<n; ++i)
+    res[i]=hatC[__builtin_popcount(i)][i];
+  return res;}

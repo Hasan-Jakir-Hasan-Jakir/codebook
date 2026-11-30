@@ -1,85 +1,72 @@
-// Requires: DSU.cpp
-// Edges: {u, v, w}. Returns {mst_weight,
-// chosen_edge_indices}.
-
-inline pair<i64,
-  vi>kruskal_mst(int n,const vai3&edges){
-  int m=static_cast<int>(edges.size());
-  vi ord(m);
+// Kruskal MST & Reconstruction Tree (0-idx).
+// Edges {u, v, wt}; allows disconnected.
+// kruskal: O(E log E), returns {wt, edgeIdx}.
+pair<ll,vi>kruskal(int n,
+  const vector<tuple<int,int,ll>>&edges){
+  int m=sz(edges);
+  vi ord(m),res;
   iota(all(ord),0);
-  sort(all(ord),[&](int i,
-    int j){return edges[i][2]<edges[j][2];});
+  sort(all(ord),[&](int i,int j){
+    return get<2>(edges[i])<get<2>(edges[j]);});
   DSU dsu(n);
-  i64 total=0;
-  vi chosen;
-  for(int idx:ord){
-    auto[u,v,w]=edges[idx];
-    if(dsu.unite(u,v)){
-      total+=w;
-      chosen.push_back(idx);}}
-  return{total,chosen};}
-struct KruskalRT{
-  int n=0,tot=0,lg=0;
-  v64 val;
+  ll totWt=0;
+  for(int i:ord){
+    auto[u,v,wt]=edges[i];
+    if(dsu.unite(u,v))
+      totWt+=wt,res.push_back(i);}
+  return{totWt,res};}
+
+// Leaves 0..n-1 (-INF); val non-decreasing up.
+// Subtree u spans leaves[tin[u], tout[u]).
+// Build O(E log E + V log V); lift O(log V).
+struct KRT{
+  int n=0,nodeCnt=0,lg=0;
+  vll val;
   vvi adj,up;
-  vi roots,sub_l,sub_r,leaf_ord;
-  KruskalRT()=default;
-
-  KruskalRT(int n,const vai3&edges){
-    build(n,edges);}
-
-  void build(int n_verts,const vai3&edges){
-    n=n_verts;
-    tot=n;
-    val.assign(n,-INF);
-    adj.assign(n,{});
-    int m=static_cast<int>(edges.size());
-    vi ord(m);
-    iota(all(ord),0);
-    sort(all(ord),[&](int i,
-      int j){return edges[i][2]<edges[j][2];});
+  vi roots,tin,tout,leaves;
+  KRT(){}
+  KRT(int numV,
+    const vector<tuple<int,int,ll>>&edges={}){
+    build(numV,edges);}
+  void build(int numV,
+    const vector<tuple<int,int,ll>>&edges){
+    n=nodeCnt=numV;
+    val.assign(n,-INF),adj.assign(n,{});
+    int m=sz(edges);
+    vi ord(m),compRt(n);
+    iota(all(ord),0),iota(all(compRt),0);
+    sort(all(ord),[&](int i,int j){
+      return get<2>(edges[i])
+        <get<2>(edges[j]);});
     DSU dsu(n);
-    vi comp_node(n);
-    iota(all(comp_node),0);
-    for(int idx:ord){
-      auto[u,v,w]=edges[idx];
+    for(int i:ord){
+      auto[u,v,wt]=edges[i];
       int a=dsu.find(u),b=dsu.find(v);
       if(a==b)continue;
-      int nw=tot++;
-      val.push_back(w);
-      adj.push_back({comp_node[a],
-        comp_node[b]});
+      int node=nodeCnt++;
+      val.push_back(wt);
+      adj.push_back({compRt[a],compRt[b]});
       dsu.unite(a,b);
-      comp_node[dsu.find(a)]=nw;}
-    lg=1;
-    while((1<<lg)<=max(1,tot))++lg;
-    up.assign(lg,vi(tot,0));
-    sub_l.assign(tot,0);
-    sub_r.assign(tot,0);
-    leaf_ord.clear();
-    roots.clear();
-    vector<bool>is_root(tot,true);
-    for(int u=0; u<tot; ++u)
-      for(int c:adj[u])is_root[c]=false;
-    auto dfs=[&](auto&self,int u,int p)->void{
-      up[0][u]=p;
-      sub_l[u]=
-        static_cast<int>(leaf_ord.size());
-      if(u<n)leaf_ord.push_back(u);
-      for(int c:adj[u])self(self,c,u);
-      sub_r[u]=
-        static_cast<int>(leaf_ord.size());};
-    for(int u=0; u<tot; ++u)
-      if(is_root[u]){
-        roots.push_back(u);
-        dfs(dfs,u,u);}
+      compRt[dsu.find(a)]=node;}
+    lg=32-__builtin_clz(max(1,nodeCnt));
+    up.assign(lg,vi(nodeCnt,0));
+    tin=tout=vi(nodeCnt,0);
+    leaves.clear(),roots.clear();
+    auto dfs=[&](auto&self,int u,
+      int par)->void{
+      up[0][u]=par,tin[u]=sz(leaves);
+      if(u<n)leaves.push_back(u);
+      for(int ch:adj[u])self(self,ch,u);
+      tout[u]=sz(leaves);};
+    for(int i=0; i<n; ++i)
+      if(dsu.find(i)==i)
+        roots.push_back(compRt[i]),
+        dfs(dfs,compRt[i],compRt[i]);
     for(int k=1; k<lg; ++k)
-      for(int u=0; u<tot; ++u)
+      for(int u=0; u<nodeCnt; ++u)
         up[k][u]=up[k-1][up[k-1][u]];}
-  // Highest ancestor of u whose internal edge
-  // weight <= limit.
-
-  int lift(int u,i64 limit)const{
+  // Highest anc of u with val <= lim.
+  int lift(int u,ll lim)const{
     for(int k=lg-1; k>=0; --k)
-      if(val[up[k][u]]<=limit)u=up[k][u];
+      if(val[up[k][u]]<=lim)u=up[k][u];
     return u;}};

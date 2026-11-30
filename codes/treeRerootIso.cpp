@@ -1,98 +1,82 @@
-// Returns {edge_length, endpoint_u, endpoint_v,
-// path}.
-
-inline tuple<int,int,int,
-  vi>tree_diameter(const vvi&adj){
-  int n=static_cast<int>(adj.size());
-  if(n==0)return{0,-1,-1,{}};
+// Tree diameter, centers, reroot DP & hash.
+// Connected 0-indexed tree (n>=1); O(n) each.
+tuple<int,int,int,vi>treeDiam(const vvi&adj){
+  int n=sz(adj);
   auto bfs=[&](int src)->pair<int,vi>{
-    vi dist(n,-1),par(n,-1);
-    dist[src]=0;
-    vi q{src};
-    int far=src;
-    for(size_t head=0; head<q.size(); ++head){
-      int u=q[head];
-      if(dist[u]>dist[far])far=u;
-      for(int v:adj[u])
-        if(dist[v]==-1){
-          dist[v]=dist[u]+1;
-          par[v]=u;
-          q.push_back(v);}}
-    return{far,par};};
+    vi par(n,-1),que{src};
+    for(int i=0;i<sz(que);++i)
+      for(int v:adj[que[i]])
+        if(v!=src&&par[v]==-1)
+          par[v]=que[i],que.push_back(v);
+    return{que.back(),par};};
   int u=bfs(0).first;
   auto[v,par]=bfs(u);
   vi path;
-  for(int x=v; x!=-1; x=par[x])
-    path.push_back(x);
+  for(int cur=v;cur!=-1;cur=par[cur])
+    path.push_back(cur);
   reverse(all(path));
-  return{static_cast<int>(path.size())-1,u,v,
-    path};}
+  return{sz(path)-1,u,v,path};}
 
-inline vi tree_centers(const vvi&adj){
-  auto[len,u,v,path]=tree_diameter(adj);
-  if(path.empty())return{};
-  int m=static_cast<int>(path.size());
+// 1 or 2 diameter midpoints in O(n).
+vi treeCenters(const vvi&adj){
+  vi path=get<3>(treeDiam(adj));
+  int m=sz(path);
   if(m&1)return{path[m/2]};
   return{path[m/2-1],path[m/2]};}
-// Prefix/suffix rerooting DP (no inverse
-// needed).
-// merge(a, b) combines child contributions;
-// add_edge(dp_u, u, p) lifts u -> p.
 
-template<class T,class Merge,class AddEdge>
-vector<T>reroot_dp(const vvi&adj,T id,
-  Merge&&merge,AddEdge&&add_edge){
-  int n=static_cast<int>(adj.size());
-  if(n==0)return{};
+// Prefix/suffix reroot DP in O(n) (no inv).
+// merge(a,b): assoc w/ id; lift(dp,u,par).
+template<class T,class Merge,class Lift>
+vector<T>reroot(const vvi&adj,T id,
+  Merge&&merge,Lift&&lift){
+  int n=sz(adj);
   vector<T>down(n,id),ans(n,id);
-  auto dfs1=[&](auto&self,int u,int p)->void{
-    down[u]=id;
-    for(int v:adj[u]){
-      if(v==p)continue;
+  auto dfsDown=[&](auto&self,int u,
+    int par)->void{
+    for(int v:adj[u])if(v!=par){
       self(self,v,u);
       down[u]=merge(down[u],
-        add_edge(down[v],v,u));}};
-  dfs1(dfs1,0,-1);
-  auto dfs2=[&](auto&self,int u,int p,
-    const T&from_par)->void{
-    int k=static_cast<int>(adj[u].size());
-    vector<T>pref(k+1,id),suff(k+1,id);
-    for(int i=0; i<k; ++i){
+        lift(down[v],v,u));}};
+  dfsDown(dfsDown,0,-1);
+  auto dfsUp=[&](auto&self,int u,int par,
+    const T&up)->void{
+    int deg=sz(adj[u]);
+    vector<T>vals(deg),pref(deg+1,id),
+      suff(deg+1,id);
+    for(int i=0;i<deg;++i){
       int v=adj[u][i];
-      T c=(v==p)?from_par:add_edge(down[v],v,u);
-      pref[i+1]=merge(pref[i],c);}
-    ans[u]=pref[k];
-    for(int i=k-1; i>=0; --i){
+      vals[i]=v==par?up:lift(down[v],v,u);
+      pref[i+1]=merge(pref[i],vals[i]);}
+    ans[u]=pref[deg];
+    for(int i=deg-1;i>=0;--i)
+      suff[i]=merge(vals[i],suff[i+1]);
+    for(int i=0;i<deg;++i){
       int v=adj[u][i];
-      T c=(v==p)?from_par:add_edge(down[v],v,u);
-      suff[i]=merge(c,suff[i+1]);}
-    for(int i=0; i<k; ++i){
-      int v=adj[u][i];
-      if(v==p)continue;
-      T without_v=merge(pref[i],suff[i+1]);
-      self(self,v,u,add_edge(without_v,u,v));}};
-  dfs2(dfs2,0,-1,id);
+      if(v!=par)self(self,v,u,lift(merge(
+        pref[i],suff[i+1]),u,v));}};
+  dfsUp(dfsUp,0,-1,id);
   return ans;}
-struct TreeIso{
-  map<vi,int>mp;
 
-  int rooted_id(const vvi&adj,int root){
-    auto dfs=[&](auto&self,int u,int p)->int{
-      vi ch;
-      for(int v:adj[u])
-        if(v!=p)ch.push_back(self(self,v,u));
-      sort(all(ch));
-      auto[it,ins]=mp.emplace(ch,
-        static_cast<int>(mp.size()));
-      return it->second;};
-    return dfs(dfs,root,-1);}
+// Rooted/unrooted O(n) tree hash (splitmix64).
+ull treeHash(const vvi&adj,int root){
+  static const ull SALT=chrono::steady_clock::
+    now().time_since_epoch().count();
+  auto mix=[&](ull x){
+    x+=SALT+0x9e3779b97f4a7c15ULL;
+    x=(x^(x>>30))*0xbf58476d1ce4e5b9ULL;
+    x=(x^(x>>27))*0x94d049bb133111ebULL;
+    return x^(x>>31);};
+  auto dfs=[&](auto&self,int u,int par)->ull{
+    ull res=1;
+    for(int v:adj[u])
+      if(v!=par)res+=mix(self(self,v,u));
+    return res;};
+  return dfs(dfs,root,-1);}
 
-  ai2 unrooted_id(const vvi&adj){
-    vi cs=tree_centers(adj);
-    if(cs.empty())return{-1,-1};
-    if(cs.size()==1)
-      return{rooted_id(adj,cs[0]),-1};
-    int a=rooted_id(adj,cs[0]),
-      b=rooted_id(adj,cs[1]);
-    if(a>b)swap(a,b);
-    return{a,b};}};
+ull treeHash(const vvi&adj){
+  vi ctrs=treeCenters(adj);
+  if(sz(ctrs)==1)return treeHash(adj,ctrs[0]);
+  ull a=treeHash(adj,ctrs[0]);
+  ull b=treeHash(adj,ctrs[1]);
+  if(a>b)swap(a,b);
+  return a*0x9e3779b97f4a7c15ULL^b;}

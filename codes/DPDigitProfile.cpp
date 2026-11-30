@@ -1,53 +1,49 @@
-// Digit DP skeleton: count integers in [0, n]
-// with digit sum == target_sum.
-
-inline i64 digit_dp_count(i64 n,int target_sum){
-  if(n<0||target_sum<0)return 0;
+// Digit DP & broken-profile domino DP.
+// Count ints in [0,n] with digit sum == tgt.
+// O(digits * tgt * 10) time.
+ll digitDP(ll n,int tgt){
+  if(n<0||tgt<0)return 0;
   string s=to_string(n);
-  int m=static_cast<int>(s.size());
-  vector<vv64>memo(m,
-    vv64(target_sum+1,v64(2,-1)));
+  int len=sz(s);
+  vector<vvll>dp(len,vvll(tgt+1,vll(2,-1)));
+  // !tight cached; started tracks non-zero.
   auto dfs=[&](auto&self,int pos,int sum,
-    bool tight,bool started)->i64{
-    if(sum>target_sum)return 0;
-    if(pos==m)return sum==target_sum?1:0;
-    if(!tight&&memo[pos][sum][started]!=-1)
-      return memo[pos][sum][started];
-    int lim=tight?(s[pos]-'0'):9;
-    i64 res=0;
-    for(int d=0; d<=lim; ++d){
-      bool nstarted=started||(d!=0);
-      res+=self(self,pos+1,sum+d,
-        tight&&(d==lim),nstarted);}
-    if(!tight)memo[pos][sum][started]=res;
-    return res;};
-  return dfs(dfs,0,0,true,false);}
-// Broken profile DP: number of domino tilings
-// of a rows x cols grid mod MOD.
+    bool tight,bool started)->ll{
+    if(sum>tgt)return 0;
+    if(pos==len)return sum==tgt;
+    ll&res=dp[pos][sum][started];
+    if(!tight&&res!=-1)return res;
+    int lim=tight?s[pos]-'0':9;
+    ll ans=0;
+    for(int dig=0;dig<=lim;++dig)
+      ans+=self(self,pos+1,sum+dig,
+        tight&&dig==lim,started||dig>0);
+    if(!tight)res=ans;
+    return ans;};
+  return dfs(dfs,0,0,1,0);}
 
-inline i64 broken_profile_domino(int rows,
-  int cols){
-  if(rows<=0||cols<=0)return 1;
-  if((i64(rows)*cols)&1)return 0;
+// Domino tilings of rows x cols mod MOD.
+// O(rc 2^min(r,c)) time, O(2^min(r,c)) space.
+ll dominoProfile(int rows,int cols){
+  if((ll(rows)*cols)&1)return 0;
   if(rows>cols)swap(rows,cols);
   int full=1<<rows;
-  v64 dp(full,0),ndp(full,0);
+  vll dp(full),ndp(full);
   dp[0]=1;
-  for(int c=0; c<cols; ++c)
-    for(int r=0; r<rows; ++r){
+  for(int j=0;j<cols;++j)
+    for(int i=0;i<rows;++i){
       fill(all(ndp),0);
-      int cur_bit=1<<r,nxt_bit=1<<(r+1);
-      for(int mask=0; mask<full; ++mask){
+      int bit0=1<<i,bit1=bit0<<1;
+      for(int mask=0;mask<full;++mask){
         if(!dp[mask])continue;
-        if(mask&cur_bit)
-          ndp[mask^cur_bit]=
-            (ndp[mask^cur_bit]+dp[mask])%MOD;
+        auto add=[&](int nmask){
+          if((ndp[nmask]+=dp[mask])>=MOD)
+            ndp[nmask]-=MOD;};
+        // Frontier bit set: already covered.
+        if(mask&bit0)add(mask^bit0);
         else{
-          ndp[mask|cur_bit]=
-            (ndp[mask|cur_bit]+dp[mask])%MOD;
-          if(r+1<rows&&!(mask&nxt_bit))
-            ndp[mask|nxt_bit]=
-              (ndp[mask|nxt_bit]+dp[mask])%
-              MOD;}}
+          add(mask|bit0);
+          if(i+1<rows&&!(mask&bit1))
+            add(mask|bit1);}}
       swap(dp,ndp);}
   return dp[0];}

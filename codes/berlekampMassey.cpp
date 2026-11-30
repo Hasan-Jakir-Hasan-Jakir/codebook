@@ -1,60 +1,58 @@
-// Requires: modint.cpp
-// Shortest recurrence c: s[i] = sum_{j=0}^{L-1}
-// c[j] * s[i - 1 - j] for i >= L.
-
-template<int M=MOD>
-vector<ModInt<M>>
-  berlekamp_massey(const vector<ModInt<M>>&s){
-  using Z=ModInt<M>;
-  int n=static_cast<int>(s.size()),L=0,m=0;
-  vector<Z>C(n,0),B(n,0);
-  C[0]=B[0]=1;
-  Z b=1;
+// Berlekamp-Massey + Kitamasa linear rec.
+// bm O(n^2), linRec O(n^2+L^2 log k); k>=0.
+// Prime mod, >=2L; s[i]=sum rec[j]s[i-1-j].
+vll bm(vll seq,ll mod=MOD){
+  for(ll&x:seq)x=norm(x,mod);
+  int n=sz(seq),len=0,shift=0;
+  vll cur(n+1),best(n+1),tmp;
+  cur[0]=best[0]=1;
+  ll bestD=1;
   for(int i=0; i<n; ++i){
-    ++m;
-    Z d=s[i];
-    for(int j=1; j<=L; ++j)d+=C[j]*s[i-j];
-    if(d==0)continue;
-    vector<Z>T=C;
-    Z coef=d*b.inv();
-    for(int j=m; j<n; ++j)C[j]-=coef*B[j-m];
-    if(2*L<=i){
-      L=i+1-L;
-      B=move(T);
-      b=d;
-      m=0;}}
-  vector<Z>c(L);
-  for(int i=0; i<L; ++i)c[i]=-C[i+1];
-  return c;}
+    ++shift;
+    ll delta=seq[i];
+    for(int j=1; j<=len; ++j)
+      delta=add(delta,
+        mul(cur[j],seq[i-j],mod),mod);
+    if(!delta)continue;
+    tmp=cur;
+    ll fac=mul(delta,inv(bestD,mod),mod);
+    for(int j=shift; j<n; ++j)
+      cur[j]=sub(cur[j],
+        mul(fac,best[j-shift],mod),mod);
+    if(2*len<=i)
+      len=i+1-len,best=move(tmp),
+      bestD=delta,shift=0;}
+  vll rec(len);
+  for(int i=0; i<len; ++i)
+    rec[i]=sub(0,cur[i+1],mod);
+  return rec;}
 
-template<int M=MOD>
-ModInt<M>
-  linear_rec_kth(const vector<ModInt<M>>&s,
-  i64 k){
-  using Z=ModInt<M>;
-  if(k<static_cast<i64>(s.size()))return s[k];
-  auto c=berlekamp_massey(s);
-  int L=static_cast<int>(c.size());
-  if(L==0)return 0;
-  if(L==1)return s[0]*c[0].pow(k);
-  auto combine=[&](const vector<Z>&x,
-    const vector<Z>&y){
-    vector<Z>d(2*L-1,0);
-    for(int i=0; i<L; ++i)
-      for(int j=0; j<L; ++j)d[i+j]+=x[i]*y[j];
-    for(int i=2*L-2; i>=L; --i){
-      if(d[i]==0)continue;
-      for(int j=0; j<L; ++j)
-        d[i-1-j]+=d[i]*c[j];}
-    d.resize(L);
-    return d;};
-  vector<Z>res(L,0),base(L,0);
-  res[0]=1;
-  base[1]=1;
-  while(k>0){
-    if(k&1)res=combine(res,base);
-    base=combine(base,base);
-    k>>=1;}
-  Z ans=0;
-  for(int i=0; i<L; ++i)ans+=res[i]*s[i];
+// 0-indexed seq[idx] via BM+Kitamasa; idx>=0.
+ll linRec(vll seq,ll idx,ll mod=MOD){
+  for(ll&x:seq)x=norm(x,mod);
+  if(idx<sz(seq))return seq[idx];
+  vll rec=bm(seq,mod);
+  int len=sz(rec);
+  if(!len)return 0;
+  if(len==1)
+    return mul(seq[0],pw(rec[0],idx,mod),mod);
+  auto combine=[&](const vll&a,const vll&b){
+    vll prod(2*len-1);
+    for(int i=0; i<len; ++i)
+      for(int j=0; j<len; ++j)
+        prod[i+j]=add(prod[i+j],
+          mul(a[i],b[j],mod),mod);
+    for(int i=2*len-2; i>=len; --i)if(prod[i])
+      for(int j=0; j<len; ++j)
+        prod[i-1-j]=add(prod[i-1-j],
+          mul(prod[i],rec[j],mod),mod);
+    prod.resize(len);
+    return prod;};
+  vll res(len),base(len);
+  res[0]=base[1]=1;
+  for(; idx>0; idx>>=1,base=combine(base,base))
+    if(idx&1)res=combine(res,base);
+  ll ans=0;
+  for(int i=0; i<len; ++i)
+    ans=add(ans,mul(res[i],seq[i],mod),mod);
   return ans;}

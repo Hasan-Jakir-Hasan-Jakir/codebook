@@ -1,149 +1,85 @@
-struct LazyTag{
-  i64 add=0;
-
-  bool empty()const{return add==0;}
-
-  void compose(const LazyTag&o){add+=o.add;}};
-struct LazyInfo{
-  i64 sum=0,mn=INF,mx=-INF;
-  int len=0;
-
-  void apply(const LazyTag&t){
-    if(len==0)return;
-    sum+=t.add*len;
-    mn+=t.add;
-    mx+=t.add;}
-
-  static LazyInfo merge(const LazyInfo&a,
-    const LazyInfo&b){
-    if(a.len==0)return b;
-    if(b.len==0)return a;
-    return{a.sum+b.sum,min(a.mn,b.mn),
-      max(a.mx,b.mx),a.len+b.len};}};
-template<class Info=LazyInfo,class Tag=LazyTag>
-struct LazySegTree{
+// Lazy segtree on 0-indexed [l, r).
+// Build O(n), ops O(log n), space 4*n.
+// Node{} is identity; indices in [0, n).
+struct LazySeg{
+  struct Node{ll sum=0,minVal=INF;};
   int n=0;
-  vector<Info>tr;
-  vector<Tag>lz;
-  LazySegTree()=default;
-
-  explicit LazySegTree(int n,
-    const Info&init_leaf=Info{}){
-    build(vector<Info>(n,init_leaf));}
-
-  explicit LazySegTree(const vector<Info>&a){
-    build(a);}
-
-  void build(const vector<Info>&a){
-    n=static_cast<int>(a.size());
-    tr.assign(4*max(1,n),Info{});
-    lz.assign(4*max(1,n),Tag{});
-    if(n>0)build(1,0,n,a);}
-
-  void point_set(int p,const Info&v){
-    if(p>=0&&p<n)point_set(1,0,n,p,v);}
-
-  void range_apply(int l,int r,const Tag&t){
-    l=max(0,l),r=min(n,r);
-    if(l<r)range_apply(1,0,n,l,r,t);}
-
-  Info query(int l,int r){
-    l=max(0,l),r=min(n,r);
-    if(l>=r)return Info{};
-    return query(1,0,n,l,r);}
-  // First index i in [l, r) with pred(leaf[i])
-  // == true, or -1.
-  // pred(node_info) must return true whenever
-  // any leaf in node satisfies pred.
-
-  template<class Pred>
-  int find_first(int l,int r,Pred&&pred){
-    l=max(0,l),r=min(n,r);
-    if(l>=r)return-1;
-    return find_first(1,0,n,l,r,pred);}
-  // Last index i in [l, r) with pred(leaf[i])
-  // == true, or -1.
-
-  template<class Pred>
-  int find_last(int l,int r,Pred&&pred){
-    l=max(0,l),r=min(n,r);
-    if(l>=r)return-1;
-    return find_last(1,0,n,l,r,pred);}
-  private:
-
-  void apply_node(int u,const Tag&t){
-    tr[u].apply(t);
-    lz[u].compose(t);}
-
-  void push(int u){
-    if(lz[u].empty())return;
-    apply_node(u<<1,lz[u]);
-    apply_node(u<<1|1,lz[u]);
-    lz[u]=Tag{};}
-
+  vector<Node>tree;
+  vll lazy;
+  LazySeg(int n=0,ll val=0){build(vll(n,val));}
+  LazySeg(const vll&arr){build(arr);}
+  // Hook: associative merge of children.
+  Node merge(Node a,Node b){
+    return{a.sum+b.sum,min(a.minVal,b.minVal)};}
+  // Hook: apply tag val to [l, r) & compose.
+  void apply(int u,int l,int r,ll val){
+    tree[u].sum+=val*(r-l);
+    tree[u].minVal+=val,lazy[u]+=val;}
+  void push(int u,int l,int r){
+    if(!lazy[u])return;
+    int mid=(l+r)>>1;
+    apply(u<<1,l,mid,lazy[u]);
+    apply(u<<1|1,mid,r,lazy[u]);
+    lazy[u]=0;}
   void pull(int u){
-    tr[u]=Info::merge(tr[u<<1],tr[u<<1|1]);}
-
-  void build(int u,int l,int r,
-    const vector<Info>&a){
+    tree[u]=merge(tree[u<<1],tree[u<<1|1]);}
+  void build(const vll&arr){
+    n=sz(arr);
+    tree.assign(4*n,{}),lazy.assign(4*n,0);
+    if(n)build(1,0,n,arr);}
+  void build(int u,int l,int r,const vll&arr){
     if(r-l==1){
-      tr[u]=a[l];
+      tree[u]={arr[l],arr[l]};
       return;}
-    int m=(l+r)>>1;
-    build(u<<1,l,m,a);
-    build(u<<1|1,m,r,a);
+    int mid=(l+r)>>1;
+    build(u<<1,l,mid,arr);
+    build(u<<1|1,mid,r,arr);
     pull(u);}
-
-  void point_set(int u,int l,int r,int p,
-    const Info&v){
+  void setVal(int pos,ll val){
+    setVal(1,0,n,pos,val);}
+  void setVal(int u,int l,int r,int pos,ll val){
     if(r-l==1){
-      tr[u]=v;
-      lz[u]=Tag{};
+      tree[u]={val,val},lazy[u]=0;
       return;}
-    push(u);
-    int m=(l+r)>>1;
-    if(p<m)point_set(u<<1,l,m,p,v);
-    else point_set(u<<1|1,m,r,p,v);
+    push(u,l,r);
+    int mid=(l+r)>>1;
+    if(pos<mid)setVal(u<<1,l,mid,pos,val);
+    else setVal(u<<1|1,mid,r,pos,val);
     pull(u);}
-
-  void range_apply(int u,int l,int r,int ql,
-    int qr,const Tag&t){
+  void upd(int l,int r,ll val){
+    if(l<r)upd(1,0,n,l,r,val);}
+  void upd(int u,int l,int r,int ql,int qr,
+    ll val){
     if(ql>=r||qr<=l)return;
     if(ql<=l&&r<=qr){
-      apply_node(u,t);
+      apply(u,l,r,val);
       return;}
-    push(u);
-    int m=(l+r)>>1;
-    range_apply(u<<1,l,m,ql,qr,t);
-    range_apply(u<<1|1,m,r,ql,qr,t);
+    push(u,l,r);
+    int mid=(l+r)>>1;
+    upd(u<<1,l,mid,ql,qr,val);
+    upd(u<<1|1,mid,r,ql,qr,val);
     pull(u);}
-
-  Info query(int u,int l,int r,int ql,int qr){
-    if(ql>=r||qr<=l)return Info{};
-    if(ql<=l&&r<=qr)return tr[u];
-    push(u);
-    int m=(l+r)>>1;
-    return Info::merge(query(u<<1,l,m,ql,qr),
-      query(u<<1|1,m,r,ql,qr));}
-
-  template<class Pred>
-  int find_first(int u,int l,int r,int ql,
-    int qr,Pred&pred){
-    if(ql>=r||qr<=l||!pred(tr[u]))return-1;
+  Node qry(int l,int r){
+    return l<r?qry(1,0,n,l,r):Node{};}
+  Node qry(int u,int l,int r,int ql,int qr){
+    if(ql>=r||qr<=l)return{};
+    if(ql<=l&&r<=qr)return tree[u];
+    push(u,l,r);
+    int mid=(l+r)>>1;
+    return merge(qry(u<<1,l,mid,ql,qr),
+      qry(u<<1|1,mid,r,ql,qr));}
+  // First i in [l, r) with pred(leaf[i]); -1
+  // if none; pred must distribute over merge.
+  template<class F>
+  int findFirst(int l,int r,F&&pred){
+    return l<r?findFirst(1,0,n,l,r,pred):-1;}
+  template<class F>
+  int findFirst(int u,int l,int r,int ql,int qr,
+    F&pred){
+    if(ql>=r||qr<=l||!pred(tree[u]))return -1;
     if(r-l==1)return l;
-    push(u);
-    int m=(l+r)>>1;
-    int res=find_first(u<<1,l,m,ql,qr,pred);
-    if(res!=-1)return res;
-    return find_first(u<<1|1,m,r,ql,qr,pred);}
-
-  template<class Pred>
-  int find_last(int u,int l,int r,int ql,int qr,
-    Pred&pred){
-    if(ql>=r||qr<=l||!pred(tr[u]))return-1;
-    if(r-l==1)return l;
-    push(u);
-    int m=(l+r)>>1;
-    int res=find_last(u<<1|1,m,r,ql,qr,pred);
-    if(res!=-1)return res;
-    return find_last(u<<1,l,m,ql,qr,pred);}};
+    push(u,l,r);
+    int mid=(l+r)>>1;
+    int res=findFirst(u<<1,l,mid,ql,qr,pred);
+    return res!=-1?res:
+      findFirst(u<<1|1,mid,r,ql,qr,pred);}};

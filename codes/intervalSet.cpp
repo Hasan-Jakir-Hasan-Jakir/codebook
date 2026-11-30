@@ -1,78 +1,58 @@
-// Half-open [l, r) disjoint intervals with
-// automatic coalescing (ODT / Chtholly tree).
+// [l, r) disjoint intervals (ODT / Chtholly).
+// Assign/erase O(log n) amort, get O(log n).
+// T needs == (built-in types) to coalesce.
 template<class T=int>
 struct IntervalSet{
-  struct Seg{
-    i64 l,r;
-    mutable T v;
-
-    bool operator<(const Seg&o)const{
-      return l<o.l;}};
-  set<Seg>st;
+  map<ll,pair<ll,T>>segs;
+  static void noop(ll,ll,const T&){}
   IntervalSet()=default;
-
-  IntervalSet(i64 l,i64 r,T v){
-    if(l<r)st.insert({l,r,v});}
-
-  auto split(i64 x){
-    auto it=st.lower_bound({x,0,T{}});
-    if(it!=st.end()&&it->l==x)return it;
-    if(it==st.begin())return it;
+  IntervalSet(ll l,ll r,T val){assign(l,r,val);}
+  auto split(ll x){
+    auto it=segs.lower_bound(x);
+    if(it!=segs.end()&&it->first==x)return it;
+    if(it==segs.begin())return it;
     --it;
-    if(it->r<=x)return next(it);
-    i64 l=it->l,r=it->r;
-    T v=it->v;
-    st.erase(it);
-    st.insert({l,x,v});
-    return st.insert({x,r,v}).first;}
-
-  template<class F>
-  void assign(i64 l,i64 r,T v,F&&on_del){
+    auto&[r,val]=it->second;
+    if(r<=x)return next(it);
+    ll oldR=r;
+    r=x;
+    return segs.emplace(
+      x,pair{oldR,val}).first;}
+  template<class F=void(*)(ll,ll,const T&)>
+  void erase(ll l,ll r,F onDel=noop){
     if(l>=r)return;
-    auto R=split(r),L=split(l);
-    for(auto it=L; it!=R; ++it)
-      on_del(it->l,it->r,it->v);
-    st.erase(L,R);
-    auto it=st.insert({l,r,v}).first;
-    if(it!=st.begin()){
-      auto pv=prev(it);
-      if(pv->r==it->l&&pv->v==it->v){
-        i64 nl=pv->l;
-        st.erase(pv);
-        st.erase(it);
-        it=st.insert({nl,r,v}).first;}}
-    if(next(it)!=st.end()){
-      auto nx=next(it);
-      if(it->r==nx->l&&it->v==nx->v){
-        i64 nl=it->l,nr=nx->r;
-        st.erase(nx);
-        st.erase(it);
-        st.insert({nl,nr,v});}}}
-
-  void assign(i64 l,i64 r,T v){
-    assign(l,r,v,[](i64,i64,const T&){});}
-
-  template<class F>
-  void erase(i64 l,i64 r,F&&on_del){
+    auto itR=split(r),itL=split(l);
+    for(auto it=itL;it!=itR;++it)
+      onDel(it->first,it->second.first,
+            it->second.second);
+    segs.erase(itL,itR);}
+  template<class F=void(*)(ll,ll,const T&)>
+  void assign(ll l,ll r,T val,F onDel=noop){
     if(l>=r)return;
-    auto R=split(r),L=split(l);
-    for(auto it=L; it!=R; ++it)
-      on_del(it->l,it->r,it->v);
-    st.erase(L,R);}
-
-  void erase(i64 l,i64 r){
-    erase(l,r,[](i64,i64,const T&){});}
-
+    erase(l,r,onDel);
+    auto it=segs.emplace(l,pair{r,val}).first;
+    if(it!=segs.begin()){
+      auto prv=prev(it);
+      if(prv->second.first==l&&
+         prv->second.second==val)
+        prv->second.first=r,
+        segs.erase(it),it=prv;}
+    auto nxt=next(it);
+    if(nxt!=segs.end()&&
+       it->second.first==nxt->first&&
+       val==nxt->second.second)
+      it->second.first=nxt->second.first,
+      segs.erase(nxt);}
   template<class F>
-  void apply(i64 l,i64 r,F&&f){
+  void apply(ll l,ll r,F fn){
     if(l>=r)return;
-    auto R=split(r),L=split(l);
-    for(auto it=L; it!=R; ++it)
-      f(it->l,it->r,it->v);}
-
-  pair<bool,T>get(i64 x)const{
-    auto it=st.upper_bound({x,0,T{}});
-    if(it==st.begin())return{false,T{}};
-    --it;
-    if(x<it->r)return{true,it->v};
-    return{false,T{}};}};
+    auto itR=split(r),itL=split(l);
+    for(auto it=itL;it!=itR;++it)
+      fn(it->first,it->second.first,
+         it->second.second);}
+  pair<bool,T>get(ll x)const{
+    auto it=segs.upper_bound(x);
+    if(it!=segs.begin()&&
+       x<(--it)->second.first)
+      return{1,it->second.second};
+    return{0,{}};}};

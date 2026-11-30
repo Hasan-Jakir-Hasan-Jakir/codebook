@@ -1,87 +1,76 @@
+// Suffix Automaton (SAM), [BASE, BASE+ALPHA).
+// Time O(n*ALPHA); <= 2n+2 states.
+// Call calcOcc() before count().
 template<int ALPHA=26,char BASE='a'>
 struct SAM{
   struct State{
     int len=0,link=-1;
-    int next[ALPHA];
-    i64 occ=0;
-
-    State(){fill(next,next+ALPHA,-1);}};
-  vector<State>st;
-  int last=0,max_len=0;
-
-  SAM():st(1){}
-
-  explicit SAM(const string&s):SAM(){
-    st.reserve(2*s.size()+2);
-    for(char ch:s)extend(ch);}
-
-  void extend(char ch){
-    int c=ch-BASE;
-    int cur=static_cast<int>(st.size());
-    st.emplace_back();
-    st[cur].len=st[last].len+1;
-    st[cur].occ=1;
-    max_len=max(max_len,st[cur].len);
-    int p=last;
-    while(p!=-1&&st[p].next[c]==-1){
-      st[p].next[c]=cur;
-      p=st[p].link;}
-    if(p==-1)st[cur].link=0;
+    array<int,ALPHA>nxt;
+    ll occ=0;
+    State(){nxt.fill(-1);}};
+  vector<State>states{1};
+  int last=0,maxLen=0;
+  SAM(const string&s=""){
+    states.reserve(2*sz(s)+2);
+    for(char c:s)extend(c);}
+  void extend(char c){
+    int ch=c-BASE,cur=sz(states);
+    states.emplace_back();
+    states[cur].len=states[last].len+1;
+    states[cur].occ=1;
+    maxLen=max(maxLen,states[cur].len);
+    int u=last;
+    while(u!=-1&&states[u].nxt[ch]==-1)
+      states[u].nxt[ch]=cur,u=states[u].link;
+    if(u==-1)states[cur].link=0;
     else{
-      int q=st[p].next[c];
-      if(st[p].len+1==st[q].len)st[cur].link=q;
+      int v=states[u].nxt[ch];
+      if(states[u].len+1==states[v].len)
+        states[cur].link=v;
       else{
-        int clone=static_cast<int>(st.size());
-        st.push_back(st[q]);
-        st[clone].len=st[p].len+1;
-        st[clone].occ=0;
-        while(p!=-1&&st[p].next[c]==q){
-          st[p].next[c]=clone;
-          p=st[p].link;}
-        st[q].link=st[cur].link=clone;}}
+        int clone=sz(states);
+        states.push_back(states[v]);
+        states[clone].len=states[u].len+1;
+        states[clone].occ=0;
+        while(u!=-1&&states[u].nxt[ch]==v)
+          states[u].nxt[ch]=clone,
+          u=states[u].link;
+        states[v].link=states[cur].link=clone;}}
     last=cur;}
-
-  i64 distinct_substrings()const{
-    i64 ans=0;
-    for(size_t i=1; i<st.size(); ++i)
-      ans+=st[i].len-st[st[i].link].len;
+  // Distinct non-empty substrings.
+  ll distinct()const{
+    ll ans=0;
+    for(int i=1; i<sz(states); ++i){
+      int link=states[i].link;
+      ans+=states[i].len-states[link].len;}
     return ans;}
-
-  void calc_occurrences(){
-    vi cnt(max_len+1,0);
-    for(const auto&x:st)++cnt[x.len];
-    for(int i=1; i<=max_len; ++i)
+  // Topo-sort endpos counts in O(n).
+  void calcOcc(){
+    vi cnt(maxLen+1),ord(sz(states));
+    for(auto&state:states)++cnt[state.len];
+    for(int i=1; i<=maxLen; ++i)
       cnt[i]+=cnt[i-1];
-    vi ord(st.size());
-    for(int i=static_cast<int>(st.size())-1;
-      i>=0; --i)
-      ord[--cnt[st[i].len]]=i;
-    for(int i=static_cast<int>(st.size())-1;
-      i>=1; --i){
-      int u=ord[i];
-      if(st[u].link!=-1)
-        st[st[u].link].occ+=st[u].occ;}}
-
-  i64 count_occ(const string&pat)const{
+    for(int i=sz(states)-1; i>=0; --i)
+      ord[--cnt[states[i].len]]=i;
+    for(int i=sz(states)-1; i>=1; --i){
+      int u=ord[i],link=states[u].link;
+      states[link].occ+=states[u].occ;}}
+  // Matches of pat (needs calcOcc).
+  ll count(const string&pat)const{
     int u=0;
-    for(char ch:pat){
-      u=st[u].next[ch-BASE];
+    for(char c:pat){
+      u=states[u].nxt[c-BASE];
       if(u==-1)return 0;}
-    return st[u].occ;}
-
-  string lcs(const string&t)const{
-    int v=0,l=0,best=0,best_pos=0;
-    for(int i=0;
-      i<static_cast<int>(t.size()); ++i){
-      int c=t[i]-BASE;
-      while(v!=0&&st[v].next[c]==-1){
-        v=st[v].link;
-        l=st[v].len;}
-      if(st[v].next[c]!=-1){
-        v=st[v].next[c];
-        ++l;}
-      if(l>best){
-        best=l;
-        best_pos=i;}}
-    return best?t.substr(best_pos-best+1,
-      best):"";}};
+    return states[u].occ;}
+  // Longest common substring in O(|str|).
+  string lcs(const string&str)const{
+    int u=0,curLen=0,best=0,pos=0;
+    for(int i=0; i<sz(str); ++i){
+      int ch=str[i]-BASE;
+      while(u&&states[u].nxt[ch]==-1)
+        u=states[u].link,curLen=states[u].len;
+      if(states[u].nxt[ch]!=-1)
+        u=states[u].nxt[ch],++curLen;
+      if(curLen>best)best=curLen,pos=i;}
+    if(!best)return "";
+    return str.substr(pos-best+1,best);}};

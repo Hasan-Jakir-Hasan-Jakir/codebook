@@ -1,77 +1,68 @@
+// Persistent segtree on half-open [lo, hi).
+// Ops O(log d), build O(d), d = hi - lo.
+// Root 0 = empty; reserve ~q*log2(d)+2*d.
 struct PST{
-  struct Node{int l=0,r=0; i64 sum=0;};
+  struct Node{int chL=0,chR=0; ll sum=0;};
   int lo,hi;
-  vector<Node>tr;
-
-  PST(int lo=0,int hi=0,
-    int reserve_nodes=0):lo(lo),hi(hi){
-    if(reserve_nodes>0)
-      tr.reserve(reserve_nodes+1);
-    tr.push_back(Node{});}
-
-  int clone_node(int u){
-    tr.push_back(tr[u]);
-    return static_cast<int>(tr.size())-1;}
-
-  int build(const v64&a){return build(lo,hi,a);}
-
-  int add(int prev,int pos,i64 delta){
-    return add(prev,lo,hi,pos,delta);}
-
-  i64 query(int root,int ql,int qr)const{
-    if(ql>=qr)return 0;
-    return query(root,lo,hi,ql,qr);}
-  // 0-indexed k-th element in (root_r -
-  // root_l); returns hi if k is out of range.
-
-  int kth(int root_l,int root_r,i64 k)const{
-    if(k<0||k>=tr[root_r].sum-tr[root_l].sum)
+  vector<Node>tree;
+  PST(int lo=0,int hi=0,int cap=0):
+    lo(lo),hi(hi){
+    if(cap>0)tree.reserve(cap+1);
+    tree.push_back({});}
+  int clone(int u){
+    tree.push_back(tree[u]);
+    return sz(tree)-1;}
+  // O(hi-lo) build from vals; ret root.
+  int build(const vll&vals){
+    return lo<hi?build(lo,hi,vals):0;}
+  int add(int prevRt,int pos,ll delta){
+    return add(prevRt,lo,hi,pos,delta);}
+  ll qry(int rt,int ql,int qr)const{
+    return ql<qr?qry(rt,lo,hi,ql,qr):0;}
+  // 0-indexed k-th in (rtR-rtL); counts >= 0,
+  // returns hi if k out of range.
+  int kth(int rtL,int rtR,ll k)const{
+    if(k<0||k>=tree[rtR].sum-tree[rtL].sum)
       return hi;
-    return kth(root_l,root_r,lo,hi,k);}
-  private:
-
-  int build(int l,int r,const v64&a){
-    int u=static_cast<int>(tr.size());
-    tr.push_back(Node{});
+    return kth(rtL,rtR,lo,hi,k);}
+  int build(int l,int r,const vll&vals){
+    int u=clone(0);
     if(r-l==1){
-      tr[u].sum=a[l-lo];
+      tree[u].sum=vals[l-lo];
       return u;}
-    int m=l+(r-l)/2;
-    int lc=build(l,m,a);
-    int rc=build(m,r,a);
-    tr[u].l=lc;
-    tr[u].r=rc;
-    tr[u].sum=tr[lc].sum+tr[rc].sum;
+    int mid=l+(r-l)/2;
+    int chL=build(l,mid,vals);
+    int chR=build(mid,r,vals);
+    tree[u].chL=chL,tree[u].chR=chR;
+    tree[u].sum=tree[chL].sum+tree[chR].sum;
     return u;}
-
-  int add(int prev,int l,int r,int pos,
-    i64 delta){
-    int u=clone_node(prev);
-    tr[u].sum+=delta;
+  int add(int prevRt,int l,int r,
+      int pos,ll delta){
+    int u=clone(prevRt);
+    tree[u].sum+=delta;
     if(r-l==1)return u;
-    int m=l+(r-l)/2;
-    if(pos<m){
-      int lc=add(tr[u].l,l,m,pos,delta);
-      tr[u].l=lc;
+    int mid=l+(r-l)/2;
+    if(pos<mid){
+      int chL=add(tree[u].chL,l,mid,pos,delta);
+      tree[u].chL=chL;
     }else{
-      int rc=add(tr[u].r,m,r,pos,delta);
-      tr[u].r=rc;}
+      int chR=add(tree[u].chR,mid,r,pos,delta);
+      tree[u].chR=chR;}
     return u;}
-
-  i64 query(int u,int l,int r,int ql,
-    int qr)const{
+  ll qry(int u,int l,int r,int ql,int qr)const{
     if(!u||ql>=r||qr<=l)return 0;
-    if(ql<=l&&r<=qr)return tr[u].sum;
-    int m=l+(r-l)/2;
-    return query(tr[u].l,l,m,ql,
-      qr)+query(tr[u].r,m,r,ql,qr);}
-
-  int kth(int ul,int ur,int l,int r,i64 k)const{
+    if(ql<=l&&r<=qr)return tree[u].sum;
+    int mid=l+(r-l)/2;
+    return qry(tree[u].chL,l,mid,ql,qr)
+      +qry(tree[u].chR,mid,r,ql,qr);}
+  int kth(int uL,int uR,int l,int r,
+      ll k)const{
     if(r-l==1)return l;
-    i64 left_cnt=
-      tr[tr[ur].l].sum-tr[tr[ul].l].sum;
-    int m=l+(r-l)/2;
-    if(k<left_cnt)
-      return kth(tr[ul].l,tr[ur].l,l,m,k);
-    return kth(tr[ul].r,tr[ur].r,m,r,
-      k-left_cnt);}};
+    ll cnt=tree[tree[uR].chL].sum
+      -tree[tree[uL].chL].sum;
+    int mid=l+(r-l)/2;
+    if(k<cnt)
+      return kth(tree[uL].chL,tree[uR].chL,
+        l,mid,k);
+    return kth(tree[uL].chR,tree[uR].chR,
+      mid,r,k-cnt);}};

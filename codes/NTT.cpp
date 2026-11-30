@@ -1,45 +1,37 @@
-// Requires: modint.cpp
-constexpr int NTT_MOD=998244353;
-constexpr int NTT_G=3;
-using NttMint=ModInt<NTT_MOD>;
+// Number Theoretic Transform & poly mul.
+// O(n log n) time, O(n) space; n=2^k|(M-1).
+constexpr ll NTT_MOD=998244353,NTT_G=3;
 
-template<int M=NTT_MOD,int G=NTT_G>
-void ntt(vector<ModInt<M>>&a,bool inv=false){
-  using Z=ModInt<M>;
-  int n=static_cast<int>(a.size());
+template<ll M=NTT_MOD,ll G=NTT_G>
+void ntt(vll&a,bool invert=0){
+  int n=sz(a);
   for(int i=1,j=0; i<n; ++i){
-    int bit=n>>1;
-    for(; j&bit; bit>>=1)j^=bit;
-    j^=bit;
+    int b=n>>1;
+    for(; j&b; b>>=1)j^=b;
+    j^=b;
     if(i<j)swap(a[i],a[j]);}
-  for(int len=2; len<=n; len<<=1){
-    Z wlen=Z(G).pow((M-1)/len);
-    if(inv)wlen=wlen.inv();
-    for(int i=0; i<n; i+=len){
-      Z w=1;
-      int half=len>>1;
-      for(int j=0; j<half; ++j){
-        Z u=a[i+j],v=a[i+j+half]*w;
-        a[i+j]=u+v;
-        a[i+j+half]=u-v;
-        w*=wlen;}}}
-  if(inv){
-    Z inv_n=Z(n).inv();
-    for(Z&x:a)x*=inv_n;}}
+  for(int l=2; l<=n; l<<=1){
+    ll wStep=pw(G,(M-1)/l,M);
+    if(invert)wStep=inv(wStep,M);
+    for(int i=0; i<n; i+=l){
+      ll w=1;
+      for(int j=0; j<l/2; ++j){
+        ll u=a[i+j],v=mul(a[i+j+l/2],w,M);
+        a[i+j]=add(u,v,M);
+        a[i+j+l/2]=sub(u,v,M);
+        w=mul(w,wStep,M);}}}
+  if(invert){
+    ll invN=inv(n,M);
+    for(ll&x:a)x=mul(x,invN,M);}}
 
-template<int M=NTT_MOD,int G=NTT_G>
-vector<ModInt<M>>poly_mul(vector<ModInt<M>>a,
-  vector<ModInt<M>>b){
+template<ll M=NTT_MOD,ll G=NTT_G>
+vll polyMul(vll a,vll b){
   if(a.empty()||b.empty())return{};
-  int need=
-    static_cast<int>(a.size()+b.size())-1;
-  int n=1;
-  while(n<need)n<<=1;
-  a.resize(n);
-  b.resize(n);
-  ntt<M,G>(a,false);
-  ntt<M,G>(b,false);
-  for(int i=0; i<n; ++i)a[i]*=b[i];
-  ntt<M,G>(a,true);
-  a.resize(need);
+  int m=sz(a)+sz(b)-1,n=1;
+  while(n<m)n<<=1;
+  a.resize(n); b.resize(n);
+  ntt<M,G>(a,0); ntt<M,G>(b,0);
+  for(int i=0; i<n; ++i)a[i]=mul(a[i],b[i],M);
+  ntt<M,G>(a,1);
+  a.resize(m);
   return a;}

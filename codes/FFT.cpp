@@ -1,48 +1,44 @@
+// Cooley-Tukey FFT & 2-in-1 integer poly mul.
+// Time: O(n log n), Space: O(n).
+// Precision: double (53-bit); safe |res|<1e14.
 using cd=complex<double>;
 
-inline void fft(vector<cd>&a,bool inv=false){
-  int n=static_cast<int>(a.size());
+// In-place DFT/IDFT; |poly| is a power of 2.
+void fft(vector<cd>&poly,bool invert=0){
+  int n=sz(poly);
   for(int i=1,j=0; i<n; ++i){
     int bit=n>>1;
     for(; j&bit; bit>>=1)j^=bit;
     j^=bit;
-    if(i<j)swap(a[i],a[j]);}
-  static const double PI_VAL=acos(-1.0);
+    if(i<j)swap(poly[i],poly[j]);}
+  double pi=acos(-1);
   for(int len=2; len<=n; len<<=1){
-    double ang=2.0*PI_VAL/len*(inv?-1.0:1.0);
-    cd wlen(cos(ang),sin(ang));
-    int half=len>>1;
+    double ang=2*pi/len*(invert?-1:1);
+    cd wStep(cos(ang),sin(ang));
     for(int i=0; i<n; i+=len){
-      cd w(1.0,0.0);
-      for(int j=0; j<half; ++j){
-        cd u=a[i+j],v=a[i+j+half]*w;
-        a[i+j]=u+v;
-        a[i+j+half]=u-v;
-        w*=wlen;}}}
-  if(inv)
-    for(cd&x:a)x/=static_cast<double>(n);}
-// 2-in-1 complex FFT polynomial multiplication
-// with llround.
+      cd w=1;
+      for(int j=0; j<len/2; ++j){
+        cd lo=poly[i+j],hi=poly[i+j+len/2]*w;
+        poly[i+j]=lo+hi;poly[i+j+len/2]=lo-hi;
+        w*=wStep;}}}
+  if(invert)
+    for(cd&x:poly)x/=n;}
 
-inline v64 fft_mul(const v64&a,const v64&b){
+// 2-in-1 real FFT poly mul (uses llround).
+vll conv(const vll&a,const vll&b){
   if(a.empty()||b.empty())return{};
-  int need=
-    static_cast<int>(a.size()+b.size())-1;
-  int n=1;
-  while(n<need)n<<=1;
-  vector<cd>fa(n),fb(n);
-  for(size_t i=0; i<a.size(); ++i)
-    fa[i].real(static_cast<double>(a[i]));
-  for(size_t i=0; i<b.size(); ++i)
-    fa[i].imag(static_cast<double>(b[i]));
-  fft(fa,false);
+  int m=sz(a)+sz(b)-1,n=1;
+  while(n<m)n<<=1;
+  vector<cd>in(n),out(n);
+  for(int i=0; i<sz(a); ++i)in[i].real(a[i]);
+  for(int i=0; i<sz(b); ++i)in[i].imag(b[i]);
+  fft(in);
   for(int i=0; i<n; ++i){
     int j=(n-i)&(n-1);
-    fb[i]=
-      (fa[i]*fa[i]-conj(fa[j]*fa[j]))*cd(0.0,
-      -0.25);}
-  fft(fb,true);
-  v64 res(need);
-  for(int i=0; i<need; ++i)
-    res[i]=llround(fb[i].real());
+    out[i]=(in[i]*in[i]-conj(in[j]*in[j]))
+      *cd(0,-.25);}
+  fft(out,1);
+  vll res(m);
+  for(int i=0; i<m; ++i)
+    res[i]=llround(out[i].real());
   return res;}

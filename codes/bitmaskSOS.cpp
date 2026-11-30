@@ -1,43 +1,41 @@
-template<class F>
-void for_submasks(int mask,F&&f){
-  for(int s=mask;; s=(s-1)&mask){
-    f(s);
-    if(s==0)break;}}
+// Bitmask enumeration & SOS DP, 0-indexed.
+// Submasks O(3^n total), SOS O(bits 2^bits).
+// Calls fn(sub) on submasks of mask to 0.
+template<class Fn>
+void forSub(int mask,Fn&&fn){
+  for(int sub=mask;;sub=(sub-1)&mask){
+    fn(sub);
+    if(!sub)break;}}
 
-template<class F>
-void for_k_subsets(int n,int k,F&&f){
+// Gosper's hack: k-subsets of [0,n), n<=62.
+template<class Fn>
+void forKSub(int n,int k,Fn&&fn){
   if(k<0||k>n)return;
-  if(k==0){
-    f(0);
-    return;}
-  i64 lim=1LL<<n;
-  i64 s=(1LL<<k)-1;
-  while(s<lim){
-    f(static_cast<int>(s));
-    i64 c=s&-s;
-    i64 r=s+c;
-    s=(((r^s)>>2)/c)|r;}}
+  if(!k){fn(0);return;}
+  ll lim=1LL<<n,sub=(1LL<<k)-1;
+  while(sub<lim){
+    fn(sub);
+    ll lsb=sub&-sub,carry=sub+lsb;
+    sub=(((carry^sub)>>2)/lsb)|carry;}}
 
-inline v64 sos_subsets(v64 f,int bits){
-  for(int i=0; i<bits; ++i)
-    for(int mask=0; mask<(1<<bits); ++mask)
-      if(mask&(1<<i))f[mask]+=f[mask^(1<<i)];
-  return f;}
+// SOS/Mobius helper (sup=0 sub, 1 sup).
+vll sosStep(vll dp,int bits,bool sup,int sgn){
+  for(int bit=0;bit<bits;++bit)
+    for(int mask=0;mask<(1<<bits);++mask)
+      if(((mask>>bit)&1)!=sup)
+        dp[mask]+=sgn*dp[mask^(1<<bit)];
+  return dp;}
 
-inline v64 sos_subsets_inv(v64 f,int bits){
-  for(int i=0; i<bits; ++i)
-    for(int mask=0; mask<(1<<bits); ++mask)
-      if(mask&(1<<i))f[mask]-=f[mask^(1<<i)];
-  return f;}
+// Subset sum & inv: sum_{s sub m} dp[s].
+vll sosFwd(vll dp,int bits){
+  return sosStep(move(dp),bits,0,1);}
 
-inline v64 sos_supersets(v64 f,int bits){
-  for(int i=0; i<bits; ++i)
-    for(int mask=0; mask<(1<<bits); ++mask)
-      if(!(mask&(1<<i)))f[mask]+=f[mask|(1<<i)];
-  return f;}
+vll sosBwd(vll dp,int bits){
+  return sosStep(move(dp),bits,0,-1);}
 
-inline v64 sos_supersets_inv(v64 f,int bits){
-  for(int i=0; i<bits; ++i)
-    for(int mask=0; mask<(1<<bits); ++mask)
-      if(!(mask&(1<<i)))f[mask]-=f[mask|(1<<i)];
-  return f;}
+// Superset sum & inv: sum_{s sup m} dp[s].
+vll supFwd(vll dp,int bits){
+  return sosStep(move(dp),bits,1,1);}
+
+vll supBwd(vll dp,int bits){
+  return sosStep(move(dp),bits,1,-1);}

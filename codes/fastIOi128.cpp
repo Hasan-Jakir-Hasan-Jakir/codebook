@@ -1,63 +1,54 @@
-using i128=__int128_t;
-using u128=__uint128_t;
+// Buffered int reader & __int128 I/O.
+// FastInput::read O(digits), 1 MiB buf.
+// Gotcha: don't mix FastInput with cin/scanf.
+using i128=__int128;
+using u128=unsigned __int128;
+
 struct FastInput{
-  static constexpr int BUF_SZ=1<<20;
-  FILE*in;
-  char buf[BUF_SZ];
-  int idx=0,len=0;
+  static constexpr int BUF=1<<20;
+  FILE*fp;
+  char buf[BUF];
+  int pos=0,len=0;
+  FastInput(FILE*file=stdin):fp(file){}
+  char getCh(){
+    if(pos>=len){
+      pos=0,len=int(fread(buf,1,BUF,fp));
+      if(!len)return 0;}
+    return buf[pos++];}
+  template<class T>bool read(T&x){
+    char c=getCh();
+    while(c&&c<=' ')c=getCh();
+    if(!c)return 0;
+    bool neg=0;
+    if(c=='-')neg=1,c=getCh();
+    u128 val=0;
+    while(c>='0'&&c<='9')
+      val=val*10+(c-'0'),c=getCh();
+    // Negate in u128 to avoid signed overflow.
+    x=neg?T(u128(0)-val):T(val);
+    return 1;}};
 
-  explicit FastInput(FILE*f=stdin):in(f){}
-
-  inline char next_char(){
-    if(idx>=len){
-      idx=0;
-      len=static_cast<int>(fread(buf,1,BUF_SZ,
-        in));
-      if(len==0)return'\0';}
-    return buf[idx++];}
-
-  template<class T>
-  bool read(T&x){
-    char c=next_char();
-    while(c!='\0'&&c<=' ')c=next_char();
-    if(c=='\0')return false;
-    bool neg=false;
-    if(c=='-'){
-      neg=true;
-      c=next_char();}
-    u128 ux=0;
-    while(c>='0'&&c<='9'){
-      ux=ux*10+static_cast<unsigned>(c-'0');
-      c=next_char();}
-    x=
-      neg?static_cast<T>(u128(0)-ux):
-      static_cast<T>(ux);
-    return true;}};
-
-inline i128 read_i128(){
+// Reads one i128 from cin; 0 on EOF.
+i128 read128(){
   string s;
   if(!(cin>>s))return 0;
-  bool neg=!s.empty()&&s[0]=='-';
-  u128 v=0;
-  for(size_t i=neg; i<s.size(); ++i)
-    v=v*10+(s[i]-'0');
-  return neg?static_cast<i128>(u128(0)-v):
-    static_cast<i128>(v);}
+  bool neg=s[0]=='-';
+  u128 val=0;
+  for(int i=neg; i<sz(s); ++i)
+    val=val*10+(s[i]-'0');
+  return neg?i128(u128(0)-val):i128(val);}
 
-inline string i128_to_str(i128 x){
-  if(x==0)return"0";
+string toStr(i128 x){
+  if(!x)return"0";
   bool neg=x<0;
-  u128 v=
-    neg?u128(0)-static_cast<u128>(x):
-    static_cast<u128>(x);
+  u128 val=neg?u128(0)-u128(x):u128(x);
   string s;
-  while(v>0){
-    s.push_back(char('0'+static_cast<int>
-      (v%10)));
-    v/=10;}
-  if(neg)s.push_back('-');
+  while(val){
+    s+=char('0'+int(val%10));
+    val/=10;}
+  if(neg)s+='-';
   reverse(all(s));
   return s;}
 
-inline void print_i128(i128 x,ostream&os=cout){
-  os<<i128_to_str(x);}
+void print128(i128 x,ostream&os=cout){
+  os<<toStr(x);}

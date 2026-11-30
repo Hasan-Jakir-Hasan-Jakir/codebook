@@ -1,53 +1,49 @@
+// PBDS order-statistic set/multiset & 64b bits.
+// PBDS O(log n), bits O(1); GCC only, 0-idx k.
 #include <ext/pb_ds/assoc_container.hpp>
 #include <ext/pb_ds/tree_policy.hpp>
 using namespace __gnu_pbds;
+
+// order_of_key(x): #<x; find_by_order(k): kth.
 template<class T>
-using ordered_set=tree<T,null_type,less<T>,
-  rb_tree_tag,
+using oset=tree<T,null_type,less<T>,rb_tree_tag,
   tree_order_statistics_node_update>;
+
+// <=2e9 inserts.
 template<class T>
-struct OrderedMultiset{
-  ordered_set<pair<T,int>>st;
+struct OrdMset{
+  oset<pair<T,int>>os;
   int uid=0;
-
-  void insert(const T&x){st.insert({x,uid++});}
-
-  bool erase_one(const T&x){
-    auto it=st.lower_bound({x,-1});
-    if(it==st.end()||it->first!=x)return false;
-    st.erase(it);
-    return true;}
-
-  int order_of_key(const T&x)const{
-    return st.order_of_key({x,-1});}
-
-  const T&find_by_order(int k)const{
-    return st.find_by_order(k)->first;}
-
+  void insert(const T&x){os.insert({x,uid++});}
+  bool erase(const T&x){
+    auto it=os.lower_bound({x,-1});
+    if(it==os.end()||it->first!=x)return 0;
+    os.erase(it);
+    return 1;}
+  int ord(const T&x)const{
+    return os.order_of_key({x,-1});}
+  const T&kth(int k)const{
+    return os.find_by_order(k)->first;}
   int count(const T&x)const{
-    return st.order_of_key({x,
-      uid})-st.order_of_key({x,-1});}
+    return os.order_of_key({x,uid})
+      -os.order_of_key({x,-1});}
+  int size()const{return sz(os);}
+  bool empty()const{return os.empty();}};
 
-  int size()const{
-    return static_cast<int>(st.size());}
-
-  bool empty()const{return st.empty();}};
-
-inline int popcnt(uint64_t x){
+int popcnt(ull x){
   return __builtin_popcountll(x);}
 
-inline int clz64(uint64_t x){
-  return x?__builtin_clzll(x):64;}
+int clz(ull x){return x?__builtin_clzll(x):64;}
 
-inline int ctz64(uint64_t x){
-  return x?__builtin_ctzll(x):64;}
+int ctz(ull x){return x?__builtin_ctzll(x):64;}
 
-inline int msb(uint64_t x){
+// Highest set bit [0..63], -1 if 0.
+int msb(ull x){
   return x?63-__builtin_clzll(x):-1;}
 
-inline uint64_t lsb(uint64_t x){
-  return x&(~x+1);}
+ull lsb(ull x){return x&-x;}
 
-inline uint64_t next_pow2(uint64_t x){
+// Smallest 2^k >= x (1 if x<=1).
+ull nextPow2(ull x){
   return x<=1?1:
-    uint64_t(1)<<(64-__builtin_clzll(x-1));}
+    1ULL<<(64-__builtin_clzll(x-1));}

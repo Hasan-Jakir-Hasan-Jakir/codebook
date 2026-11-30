@@ -1,67 +1,61 @@
-// Requires: geoBase.cpp, geoLines.cpp
-// Half-plane is the left side of directed line
-// a -> b.
+// O(n log n) half-plane inter (S&I).
+// Left of a->b; box>0 bounds [-box,box]^2.
+// Returns CCW poly or {} if empty.
 struct HalfPlane{
   Pt a,b;
+  Pt dir()const{return sub(b,a);}
+  bool out(Pt pt)const{
+    return sgn(cross(a,b,pt))<0;}};
 
-  Pt dir()const{return b-a;}
-
-  bool out(const Pt&p)const{
-    return dir().cross(p-a)<-EPS;}};
-
-inline vector<Pt>
-  half_plane_inter(vector<HalfPlane>hps,
-  double box=1e9){
+vector<Pt>halfPlaneInter(
+  vector<HalfPlane>planes,double box=1e9){
   if(box>0){
-    hps.push_back({{-box,-box},{box,-box}});
-    hps.push_back({{box,-box},{box,box}});
-    hps.push_back({{box,box},{-box,box}});
-    hps.push_back({{-box,box},{-box,-box}});}
-  sort(all(hps),[](const HalfPlane&x,
-    const HalfPlane&y){Pt dx=x.dir(),dy=y.dir();
-    bool hx=upper_half(dx),hy=upper_half(dy);
-    if(hx!=hy)return hx;int c=sgn(dx.cross(dy));
-    if(c!=0)return c>0;
-    return dx.cross(y.a-x.a)<0;});
-  auto inter=[](const HalfPlane&h1,
-    const HalfPlane&h2){
-    return line_inter(h1.a,h1.b,h2.a,
-      h2.b).second;};
+    planes.push_back({{-box,-box},{box,-box}});
+    planes.push_back({{box,-box},{box,box}});
+    planes.push_back({{box,box},{-box,box}});
+    planes.push_back({{-box,box},{-box,-box}});}
+  sort(all(planes),
+    [](const HalfPlane&a,const HalfPlane&b){
+      Pt dirA=a.dir(),dirB=b.dir();
+      bool upA=upper(dirA),upB=upper(dirB);
+      if(upA!=upB)return upA;
+      int cr=sgn(cross(dirA,dirB));
+      return cr?cr>0:
+        cross(dirA,sub(b.a,a.a))<0;});
+  auto inter=[](HalfPlane a,HalfPlane b){
+    return lineInter(a.a,a.b,b.a,b.b).second;};
   deque<HalfPlane>dq;
-  for(size_t i=0; i<hps.size(); ++i){
-    if(i>0&&
-      upper_half(hps[i].dir())==
-      upper_half(hps[i-1].dir())&&
-      sgn(hps[i].dir().cross(hps[i-1].dir()))==
-      0)
+  for(int i=0;i<sz(planes);++i){
+    HalfPlane cur=planes[i];
+    Pt dir=cur.dir();
+    // Keep tightest among parallel planes.
+    if(i&&upper(dir)==upper(planes[i-1].dir())&&
+      !sgn(cross(dir,planes[i-1].dir())))
       continue;
-    while(dq.size()>=2&&
-      hps[i].out(inter(dq[dq.size()-2],
-      dq.back())))
+    while(sz(dq)>=2&&
+      cur.out(inter(dq[sz(dq)-2],dq.back())))
       dq.pop_back();
-    while(dq.size()>=2&&hps[i].out(inter(dq[0],
-      dq[1])))
+    while(sz(dq)>=2&&
+      cur.out(inter(dq[0],dq[1])))
       dq.pop_front();
+    // Opposite parallel & disjoint => empty.
     if(!dq.empty()&&
-      sgn(hps[i].dir().cross(dq.back().dir()))==
-      0)
-      if(hps[i].dir().dot(dq.back().dir())<0&&
-        hps[i].out(dq.back().a))
-        return{};
-    dq.push_back(hps[i]);}
-  while(dq.size()>=3&&
-    dq[0].out(inter(dq[dq.size()-2],dq.back())))
+      !sgn(cross(dir,dq.back().dir()))&&
+      dot(dir,dq.back().dir())<0&&
+      cur.out(dq.back().a))return{};
+    dq.push_back(cur);}
+  while(sz(dq)>=3&&
+    dq[0].out(inter(dq[sz(dq)-2],dq.back())))
     dq.pop_back();
-  while(dq.size()>=3&&dq.back().out(inter(dq[0],
-    dq[1])))
+  while(sz(dq)>=3&&
+    dq.back().out(inter(dq[0],dq[1])))
     dq.pop_front();
-  if(dq.size()<3)return{};
-  vector<Pt>res;
-  int m=static_cast<int>(dq.size());
-  for(int i=0; i<m; ++i){
-    const auto&h1=dq[i];
-    const auto&h2=dq[(i+1)%m];
-    if(sgn(h1.dir().cross(h2.dir()))==0)
+  if(sz(dq)<3)return{};
+  vector<Pt>poly;
+  int m=sz(dq);
+  for(int i=0;i<m;++i){
+    HalfPlane cur=dq[i],nxt=dq[(i+1)%m];
+    if(sgn(cross(cur.dir(),nxt.dir()))<=0)
       return{};
-    res.push_back(inter(h1,h2));}
-  return res;}
+    poly.push_back(inter(cur,nxt));}
+  return poly;}

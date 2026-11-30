@@ -1,73 +1,51 @@
-struct CentroidDecomp{
+// Centroid decomp on 0-idx nonempty tree.
+// Build/decomp O(n log n), O(n) space.
+struct Centroid{
   int n=0,root=-1;
-  vi par,lvl,sz;
-  vvi ctree;
-  // directed parent -> child centroid tree
-  CentroidDecomp()=default;
-
-  explicit CentroidDecomp(const vvi&adj){
-    build(adj);}
-
+  // par: centroid parent (-1 at root).
+  vi par,dep,sz;
+  vvi cenTree;
+  Centroid(const vvi&adj={}){
+    if(sz(adj))build(adj);}
+  static int dfsSz(const vvi&adj,const vi&dead,
+    vi&sz,int u,int parent){
+    sz[u]=1;
+    for(int v:adj[u])if(v!=parent&&!dead[v])
+      sz[u]+=dfsSz(adj,dead,sz,v,u);
+    return sz[u];}
+  static int findCen(const vvi&adj,
+    const vi&dead,const vi&sz,int u,int parent,
+    int tot){
+    for(int v:adj[u])
+      if(v!=parent&&!dead[v]&&sz[v]*2>tot)
+        return findCen(adj,dead,sz,v,u,tot);
+    return u;}
   void build(const vvi&adj){
-    n=static_cast<int>(adj.size());
-    par.assign(n,-1);
-    lvl.assign(n,0);
-    sz.assign(n,0);
-    ctree.assign(n,{});
-    root=-1;
-    if(n==0)return;
-    vector<bool>dead(n,false);
-    auto calc_sz=[&](auto&self,int u,
-      int p)->int{
-      sz[u]=1;
-      for(int v:adj[u])
-        if(v!=p&&!dead[v])sz[u]+=self(self,v,u);
-      return sz[u];};
-    auto find_cen=[&](auto&self,int u,int p,
-      int tot)->int{
-      for(int v:adj[u])
-        if(v!=p&&!dead[v]&&sz[v]*2>tot)
-          return self(self,v,u,tot);
-      return u;};
-    auto decomp=[&](auto&self,int u,int p,
-      int d)->void{
-      int tot=calc_sz(calc_sz,u,-1);
-      int c=find_cen(find_cen,u,-1,tot);
-      dead[c]=true;
-      par[c]=p;
-      lvl[c]=d;
-      if(p==-1)root=c;
-      else ctree[p].push_back(c);
-      for(int v:adj[c])
-        if(!dead[v])self(self,v,c,d+1);};
-    decomp(decomp,0,-1,0);}
-
-  template<class F>
-  static void decompose(const vvi&adj,
-    F&&solve_comp){
-    int m=static_cast<int>(adj.size());
-    if(m==0)return;
-    vi sub(m,0);
-    vector<bool>dead(m,false);
-    auto calc_sz=[&](auto&self,int u,
-      int p)->int{
-      sub[u]=1;
-      for(int v:adj[u])
-        if(v!=p&&!dead[v])
-          sub[u]+=self(self,v,u);
-      return sub[u];};
-    auto find_cen=[&](auto&self,int u,int p,
-      int tot)->int{
-      for(int v:adj[u])
-        if(v!=p&&!dead[v]&&sub[v]*2>tot)
-          return self(self,v,u,tot);
-      return u;};
+    n=sz(adj),root=-1;
+    par.assign(n,-1),dep=sz=vi(n,0);
+    cenTree.assign(n,{});
+    vi dead(n,0);
+    auto go=[&](auto&self,int u,int parent,
+      int depth)->void{
+      int tot=dfsSz(adj,dead,sz,u,-1);
+      int cen=findCen(adj,dead,sz,u,-1,tot);
+      dead[cen]=1,par[cen]=parent;
+      dep[cen]=depth;
+      if(parent==-1)root=cen;
+      else cenTree[parent].push_back(cen);
+      for(int v:adj[cen])if(!dead[v])
+        self(self,v,cen,depth+1);};
+    go(go,0,-1,0);}
+  // Calls fn(cen, dead) per centroid top-down.
+  template<class Fn>
+  static void decomp(const vvi&adj,Fn&&fn){
+    int n=sz(adj);
+    vi dead(n,0),sz=dead;
     auto go=[&](auto&self,int u)->void{
-      int tot=calc_sz(calc_sz,u,-1);
-      int c=find_cen(find_cen,u,-1,tot);
-      solve_comp(c,
-        static_cast<const vector<bool>&>(dead));
-      dead[c]=true;
-      for(int v:adj[c])
-        if(!dead[v])self(self,v);};
+      int tot=dfsSz(adj,dead,sz,u,-1);
+      int cen=findCen(adj,dead,sz,u,-1,tot);
+      fn(cen,as_const(dead));
+      dead[cen]=1;
+      for(int v:adj[cen])if(!dead[v])
+        self(self,v);};
     go(go,0);}};

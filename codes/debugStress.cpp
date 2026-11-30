@@ -1,39 +1,41 @@
-inline mt19937_64&rng_engine(){
+// RNG, timer, anti-hack hash, stress loop.
+// Time: O(1) per call; Space: O(1).
+// Gotcha: rng(l,r) is inclusive [l,r].
+mt19937_64&rngEng(){
   static mt19937_64 eng(
-    chrono::steady_clock::now().time_since_epoch
-    ().count());
+    chrono::steady_clock::now()
+    .time_since_epoch().count());
   return eng;}
 
-inline i64 rng(i64 l,i64 r){
-  return uniform_int_distribution<i64>(l,
-    r)(rng_engine());}
+ll rng(ll l,ll r){
+  return uniform_int_distribution<ll>(l,r)(
+    rngEng());}
+
 struct Timer{
-  chrono::steady_clock::time_point t0=
-    chrono::steady_clock::now();
-
-  void reset(){t0=chrono::steady_clock::now();}
-
-  i64 ms()const{
+  using clk=chrono::steady_clock;
+  clk::time_point start=clk::now();
+  void reset(){start=clk::now();}
+  ll ms()const{
     return chrono::duration_cast<
-      chrono::milliseconds>
-      (chrono::steady_clock::now()-t0).count();}
-
+      chrono::milliseconds>(clk::now()-start)
+      .count();}
   double sec()const{
-    return chrono::duration<double>
-      (chrono::steady_clock::now()-
-      t0).count();}};
-struct SplitMix64{
-  static uint64_t splitmix64(uint64_t x){
-    x+=0x9e3779b97f4a7c15ULL;
-    x=(x^(x>>30))*0xbf58476d1ce4e5b9ULL;
-    x=(x^(x>>27))*0x94d049bb133111ebULL;
-    return x^(x>>31);}
+    return chrono::duration<double>(
+      clk::now()-start).count();}};
 
-  size_t operator()(uint64_t x)const{
-    static const uint64_t FIXED_RANDOM=
-      chrono::steady_clock::now().
-      time_since_epoch().count();
-    return splitmix64(x+FIXED_RANDOM);}};
+ull splitmix64(ull x){
+  x+=0x9e3779b97f4a7c15ULL;
+  x=(x^(x>>30))*0xbf58476d1ce4e5b9ULL;
+  x=(x^(x>>27))*0x94d049bb133111ebULL;
+  return x^(x>>31);}
+
+// Per-run salt; use decltype(hash64) in map.
+auto hash64=[](ull x){
+  static const ull SALT=
+    chrono::steady_clock::now()
+    .time_since_epoch().count();
+  return size_t(splitmix64(x+SALT));};
+
 /*
 for ((i = 1; ; ++i)); do
   ./gen $i > in.txt
