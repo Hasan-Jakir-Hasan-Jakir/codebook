@@ -2,7 +2,9 @@
 
 #let default_ext = ".txt"
 #let target_chars = 48
-#let leading = 0.55em
+#let leading = 0.62em
+#let line_gap = 2.8pt
+#let chunk_gap = 5.2pt
 
 #let colors = (
   heading_bg: black,
@@ -12,8 +14,11 @@
   sub_fg: black,
   key_fg: rgb("#0F766E"),
   warn_fg: rgb("#B91C1C"),
+  warn_bg: rgb("#FEF2F2"),
   cmd_fg: rgb("#6B21A8"),
+  code_bg: luma(245),
   note_fg: rgb("#6B7280"),
+  marker_fg: luma(80),
   foreground: black,
 )
 
@@ -47,41 +52,141 @@
   trimmed.starts-with("===") and trimmed.ends-with("===") and trimmed.len() >= 6
 }
 
-#let is_code_or_json(line, trimmed) = {
-  trimmed.starts-with("$ ") or trimmed.starts-with("{") or trimmed.starts-with("}") or trimmed.starts-with("]") or (trimmed.starts-with("[") and not trimmed.starts-with("[ ]")) or trimmed.starts-with("\"")
+#let is_code_line(trimmed) = {
+  (
+    trimmed.starts-with("$ ")
+      or trimmed.starts-with("{")
+      or trimmed.starts-with("}")
+      or trimmed.starts-with("]")
+      or (trimmed.starts-with("[") and not trimmed.starts-with("[ ]"))
+      or trimmed.starts-with("\"")
+      or trimmed.starts-with("#pragma")
+      or trimmed.starts-with("-D")
+      or trimmed.starts-with("-W")
+      or trimmed.starts-with("-f")
+      or trimmed.starts-with("./")
+      or trimmed.starts-with("__builtin_")
+      or trimmed.starts-with("__lg(")
+      or trimmed == "done"
+  )
 }
 
-#let render_line(line) = {
+#let marker_dot(fill) = {
+  box(
+    width: 3pt,
+    height: 3pt,
+    fill: fill,
+    radius: 0.4pt,
+    baseline: -0.6pt,
+  )
+}
+
+#let hanging_item(marker, body) = {
+  grid(
+    columns: (auto, 1fr),
+    column-gutter: 3.5pt,
+    align: (top, top),
+    marker,
+    body,
+  )
+}
+
+#let render_code_block(code_lines, end_gap) = {
+  block(
+    width: 100%,
+    fill: colors.code_bg,
+    stroke: (left: 1.8pt + colors.cmd_fg),
+    inset: (x: 3pt, y: 2.2pt),
+    radius: (right: 1.5pt),
+    above: 1pt,
+    below: end_gap,
+    {
+      for (i, ln) in code_lines.enumerate() {
+        if i > 0 { linebreak() }
+        let t = ln.trim()
+        if t.starts-with("$ ") {
+          [#text(fill: colors.cmd_fg, weight: "bold", raw("$ "))#text(fill: colors.foreground, raw(t.slice(2)))]
+        } else {
+          text(fill: colors.foreground, raw(ln))
+        }
+      }
+    },
+  )
+}
+
+#let render_prose_line(line) = {
   let trimmed = line.trim()
   if trimmed == "" {
     none
   } else if trimmed.starts-with("//") or trimmed.starts-with("# ") {
-    text(fill: colors.note_fg, raw(line))
+    text(fill: colors.note_fg, style: "italic", trimmed)
   } else if trimmed.starts-with("! ") {
-    text(fill: colors.warn_fg, weight: "bold", raw(line))
+    block(
+      width: 100%,
+      fill: colors.warn_bg,
+      stroke: (left: 1.8pt + colors.warn_fg),
+      inset: (x: 3pt, y: 1.6pt),
+      radius: (right: 1.5pt),
+      above: 0pt,
+      below: 0pt,
+      hanging_item(
+        text(fill: colors.warn_fg, weight: "bold", "!"),
+        text(fill: colors.warn_fg, trimmed.slice(2)),
+      ),
+    )
   } else if trimmed.starts-with("[ ] ") {
-    let lead_len = line.len() - trimmed.len()
-    let indent = line.slice(0, lead_len)
     let rest = trimmed.slice(4)
-    [#raw(indent)#text(fill: colors.key_fg, weight: "bold", raw("[ ] "))#text(fill: colors.foreground, raw(rest))]
-  } else if is_code_or_json(line, trimmed) {
-    text(fill: colors.cmd_fg, raw(line))
+    hanging_item(
+      box(
+        width: 4.8pt,
+        height: 4.8pt,
+        stroke: 0.8pt + colors.key_fg,
+        radius: 0.5pt,
+        baseline: -0.4pt,
+      ),
+      text(fill: colors.foreground, rest),
+    )
   } else {
     let colon_idx = line.position(":")
     let has_key = (
       colon_idx != none
         and colon_idx >= 1
-        and colon_idx <= 22
+        and colon_idx <= 24
         and not trimmed.starts-with("\"")
         and not line.starts-with(" ")
         and not line.slice(0, colon_idx).contains("http")
     )
     if has_key {
       let key_part = line.slice(0, colon_idx + 1)
-      let rest_part = line.slice(colon_idx + 1)
-      [#text(fill: colors.key_fg, weight: "bold", raw(key_part))#text(fill: colors.foreground, raw(rest_part))]
+      let rest_part = line.slice(colon_idx + 1).trim()
+      if rest_part == "" {
+        // Standalone mini-header (e.g. WA:, TLE:, Binary search:)
+        block(
+          width: 100%,
+          above: 2pt,
+          below: 0.5pt,
+          inset: (bottom: 1pt),
+          stroke: (bottom: 0.6pt + colors.key_fg),
+          sticky: true,
+          text(fill: colors.key_fg, weight: "bold", key_part),
+        )
+      } else if key_part.contains("(") {
+        // Code 1-liner (e.g. floor_div(a,b): ...)
+        hanging_item(
+          marker_dot(colors.key_fg),
+          [#text(fill: colors.key_fg, weight: "bold", raw(key_part)) #text(fill: colors.foreground, raw(rest_part))],
+        )
+      } else {
+        hanging_item(
+          marker_dot(colors.key_fg),
+          [#text(fill: colors.key_fg, weight: "bold", key_part) #text(fill: colors.foreground, rest_part)],
+        )
+      }
     } else {
-      text(fill: colors.foreground, raw(line))
+      hanging_item(
+        marker_dot(colors.marker_fg),
+        text(fill: colors.foreground, trimmed),
+      )
     }
   }
 }
@@ -100,68 +205,70 @@
   context {
     let char_w = measure(text(font: doc.mono_fonts, size: 10pt, ligatures: false, "0")).width
     let fitted_size = 10pt * (doc.col_width / (target_chars * char_w)) * 0.995
-    show raw: set text(font: doc.mono_fonts, size: fitted_size, ligatures: false)
-    set text(font: doc.mono_fonts, size: fitted_size, fill: colors.foreground)
+
+    let prose_size = fitted_size * 1.18
+    let sub_heading_size = fitted_size * 1.32
+
+    show raw: set text(font: doc.mono_fonts, size: fitted_size * 0.96, ligatures: false)
+    set text(
+      font: doc.serif_fonts,
+      size: prose_size,
+      fill: colors.foreground,
+      top-edge: "ascender",
+      bottom-edge: "descender",
+    )
     set par(leading: leading, justify: false, linebreaks: "simple")
 
     let lines = entry.content.split("\n")
-    let chunk = ()
+    let code_buf = ()
 
     for line in lines {
       let trimmed = line.trim()
+
       if is_section_header(trimmed) {
-        if chunk.len() > 0 {
-          block(width: 100%, above: 0.5pt, below: 0.5pt, {
-            for (i, item) in chunk.enumerate() {
-              if i > 0 { linebreak() }
-              item
-            }
-          })
-          chunk = ()
+        if code_buf.len() > 0 {
+          render_code_block(code_buf, line_gap)
+          code_buf = ()
         }
         let sec_title = trimmed.trim("=").trim()
         block(
           width: 100%,
           fill: colors.sub_bg,
-          inset: (x: 2.5pt, y: 1.4pt),
-          above: 3pt,
-          below: 1.5pt,
+          inset: (x: 2.5pt, y: 1.5pt),
+          above: 3.5pt,
+          below: 2.5pt,
           sticky: true,
-          {
-            show raw: set text(
-              font: doc.serif_fonts,
-              size: 7pt,
-              fill: colors.sub_fg,
-              weight: "bold",
-            )
-            raw(sec_title)
-          },
+          text(
+            font: doc.serif_fonts,
+            size: sub_heading_size,
+            fill: colors.sub_fg,
+            weight: "bold",
+            sec_title,
+          ),
         )
       } else if trimmed == "" {
-        if chunk.len() > 0 {
-          block(width: 100%, above: 0.5pt, below: 1.2pt, {
-            for (i, item) in chunk.enumerate() {
-              if i > 0 { linebreak() }
-              item
-            }
-          })
-          chunk = ()
+        if code_buf.len() > 0 {
+          render_code_block(code_buf, chunk_gap)
+          code_buf = ()
+        } else {
+          v(chunk_gap - line_gap)
         }
+      } else if is_code_line(trimmed) {
+        code_buf.push(line)
       } else {
-        let rendered = render_line(line)
+        if code_buf.len() > 0 {
+          render_code_block(code_buf, line_gap)
+          code_buf = ()
+        }
+        let rendered = render_prose_line(line)
         if rendered != none {
-          chunk.push(rendered)
+          block(width: 100%, above: 0pt, below: line_gap, rendered)
         }
       }
     }
 
-    if chunk.len() > 0 {
-      block(width: 100%, above: 0.5pt, below: 1.5pt, {
-        for (i, item) in chunk.enumerate() {
-          if i > 0 { linebreak() }
-          item
-        }
-      })
+    if code_buf.len() > 0 {
+      render_code_block(code_buf, chunk_gap)
     }
   }
 }

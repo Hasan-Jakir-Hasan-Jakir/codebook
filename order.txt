@@ -59,7 +59,7 @@ codes/modint.cpp              template
 codes/extgcdCRT.cpp           template
 codes/sieveMobius.cpp         template
 codes/dirichletPrefix.cpp     template, sieveMobius
-codes/millerRho.cpp           template
+codes/millerPollard.cpp           template
 codes/BSGSTonelli.cpp         template, extgcdCRT
 codes/floorLagrange.cpp       template, modint
 codes/combLucas.cpp           template, modint
@@ -75,6 +75,7 @@ codes/NTT.cpp                 template, modint
 codes/NTTAnyMod.cpp           template, NTT
 codes/polyOps.cpp             template, NTT
 codes/FWHT.cpp                template, modint
+codes/Big.cpp                 template, FFT, NTT
 
 # Dynamic Programming
 codes/LISLCSBitset.cpp        template

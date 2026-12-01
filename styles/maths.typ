@@ -2,7 +2,16 @@
 
 #let default_ext = ".txt"
 #let target_chars = 48
-#let leading = 0.55em
+#let leading = 0.8em        // gap between wrapped lines of the same formula
+#let line_gap = 3pt         // gap between consecutive formula lines
+#let chunk_gap = 5pt        // extra gap after blank lines in the .txt file
+
+// Thicker math fonts first (if installed), with Typst's built-in fallback
+#let math_fonts = (
+  "Libertinus Math",
+  "STIX Two Math",
+  "New Computer Modern Math",
+)
 
 #let colors = (
   heading_bg: black,
@@ -86,6 +95,18 @@
   }
 }
 
+#let render_chunk(chunk, end_gap) = {
+  for (i, item) in chunk.enumerate() {
+    let is_last = i == chunk.len() - 1
+    block(
+      width: 100%,
+      above: 0pt,
+      below: if is_last { end_gap } else { line_gap },
+      item,
+    )
+  }
+}
+
 #let render(entry, state, doc) = {
   let base_title = entry.id + ". " + entry.clean_title
   let title = if entry.deps.len() > 0 {
@@ -101,10 +122,26 @@
     let char_w = measure(text(font: doc.mono_fonts, size: 10pt, ligatures: false, "0")).width
     let fitted_size = 10pt * (doc.col_width / (target_chars * char_w)) * 0.995
 
+    // Guarantee 1st-level sub/superscripts (70% scale) >= fitted_size
+    let math_eq_size = fitted_size / 0.70
+    let math_text_size = fitted_size * 1.25
+    let sub_heading_size = fitted_size * 1.35
+
     show raw: set text(font: doc.mono_fonts, size: fitted_size, ligatures: false)
-    set text(font: doc.serif_fonts, size: fitted_size * 1.05, fill: colors.foreground)
-    show math.equation: set text(font: "New Computer Modern Math", size: fitted_size * 1.08)
-    show math.equation.where(block: true): set block(above: 2.5pt, below: 2.5pt)
+    set text(
+      font: doc.serif_fonts,
+      size: math_text_size,
+      fill: colors.foreground,
+      top-edge: "ascender",
+      bottom-edge: "descender",
+    )
+    show math.equation: set text(
+      font: math_fonts,
+      size: math_eq_size,
+      top-edge: "bounds",
+      bottom-edge: "bounds",
+    )
+    show math.equation.where(block: true): set block(above: 3.5pt, below: 3.5pt)
     set par(leading: leading, justify: false, linebreaks: "simple")
 
     let lines = entry.content.split("\n")
@@ -114,25 +151,20 @@
       let trimmed = line.trim()
       if is_section_header(trimmed) {
         if chunk.len() > 0 {
-          block(width: 100%, above: 0.5pt, below: 0.5pt, {
-            for (i, item) in chunk.enumerate() {
-              if i > 0 { linebreak() }
-              item
-            }
-          })
+          render_chunk(chunk, line_gap)
           chunk = ()
         }
         let sec_title = trimmed.trim("=").trim()
         block(
           width: 100%,
           fill: colors.sub_bg,
-          inset: (x: 2.5pt, y: 1.4pt),
-          above: 3pt,
-          below: 1.5pt,
+          inset: (x: 2.5pt, y: 1.5pt),
+          above: 3.5pt,
+          below: 2.5pt,
           sticky: true,
           text(
             font: doc.serif_fonts,
-            size: 7pt,
+            size: sub_heading_size,
             fill: colors.sub_fg,
             weight: "bold",
             sec_title,
@@ -140,12 +172,7 @@
         )
       } else if trimmed == "" {
         if chunk.len() > 0 {
-          block(width: 100%, above: 0.5pt, below: 1.2pt, {
-            for (i, item) in chunk.enumerate() {
-              if i > 0 { linebreak() }
-              item
-            }
-          })
+          render_chunk(chunk, chunk_gap)
           chunk = ()
         }
       } else {
@@ -157,12 +184,7 @@
     }
 
     if chunk.len() > 0 {
-      block(width: 100%, above: 0.5pt, below: 1.5pt, {
-        for (i, item) in chunk.enumerate() {
-          if i > 0 { linebreak() }
-          item
-        }
-      })
+      render_chunk(chunk, chunk_gap)
     }
   }
 }
