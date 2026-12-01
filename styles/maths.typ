@@ -46,6 +46,13 @@
   trimmed.starts-with("===") and trimmed.ends-with("===") and trimmed.len() >= 6
 }
 
+#let math_scope = (
+  mod: math.op("mod"),
+  lcm: math.op("lcm"),
+  mex: math.op("mex"),
+  ord: math.op("ord"),
+)
+
 #let render_line(line) = {
   let trimmed = line.trim()
   if trimmed == "" {
@@ -61,13 +68,18 @@
         and not trimmed.starts-with("\"")
         and not line.starts-with(" ")
         and not line.slice(0, colon_idx).contains("http")
+        and not line.slice(0, colon_idx).contains("$")
     )
     if has_key {
       let key_part = line.slice(0, colon_idx + 1)
       let rest_part = line.slice(colon_idx + 1)
-      [#text(fill: colors.key_fg, weight: "bold", raw(key_part))#text(fill: colors.foreground, raw(rest_part))]
-    } else if line.starts-with("  ") {
-      text(fill: colors.foreground, raw(line))
+      if rest_part.contains("$") {
+        [#text(fill: colors.key_fg, weight: "bold", key_part) #eval(rest_part.trim(), mode: "markup", scope: math_scope)]
+      } else {
+        [#text(fill: colors.key_fg, weight: "bold", raw(key_part))#text(fill: colors.foreground, raw(rest_part))]
+      }
+    } else if line.contains("$") {
+      eval(trimmed, mode: "markup", scope: math_scope)
     } else {
       text(fill: colors.foreground, raw(line))
     }
@@ -88,8 +100,11 @@
   context {
     let char_w = measure(text(font: doc.mono_fonts, size: 10pt, ligatures: false, "0")).width
     let fitted_size = 10pt * (doc.col_width / (target_chars * char_w)) * 0.995
+
     show raw: set text(font: doc.mono_fonts, size: fitted_size, ligatures: false)
-    set text(font: doc.mono_fonts, size: fitted_size, fill: colors.foreground)
+    set text(font: doc.serif_fonts, size: fitted_size * 1.05, fill: colors.foreground)
+    show math.equation: set text(font: "New Computer Modern Math", size: fitted_size * 1.08)
+    show math.equation.where(block: true): set block(above: 2.5pt, below: 2.5pt)
     set par(leading: leading, justify: false, linebreaks: "simple")
 
     let lines = entry.content.split("\n")
@@ -115,15 +130,13 @@
           above: 3pt,
           below: 1.5pt,
           sticky: true,
-          {
-            show raw: set text(
-              font: doc.serif_fonts,
-              size: 7pt,
-              fill: colors.sub_fg,
-              weight: "bold",
-            )
-            raw(sec_title)
-          },
+          text(
+            font: doc.serif_fonts,
+            size: 7pt,
+            fill: colors.sub_fg,
+            weight: "bold",
+            sec_title,
+          ),
         )
       } else if trimmed == "" {
         if chunk.len() > 0 {
