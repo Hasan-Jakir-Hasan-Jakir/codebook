@@ -21,7 +21,7 @@ codes/intervalSet.cpp         template
 codes/treap.cpp               template
 codes/liChao.cpp              template
 codes/CHTDeque.cpp            template
-codes/slidingMono.cpp         template
+#codes/slidingMono.cpp         template
 codes/moHilbert.cpp           template
 codes/trieBin.cpp             template
 
@@ -42,7 +42,6 @@ codes/MSTKRT.cpp              template, DSU
 codes/bridgesBCC.cpp          template
 codes/tarjanSCC.cpp           template
 codes/twoSAT.cpp              template, tarjanSCC
-codes/bipartiteCycles.cpp     template
 codes/eulerTourGraph.cpp      template
 codes/funcGraph.cpp           template
 
@@ -75,7 +74,7 @@ codes/NTT.cpp                 template, modint
 codes/NTTAnyMod.cpp           template, NTT
 codes/polyOps.cpp             template, NTT
 codes/FWHT.cpp                template, modint
-codes/Big.cpp                 template, FFT, NTT
+#codes/Big.cpp                 template, FFT, #NTT
 
 # Dynamic Programming
 codes/LISLCSBitset.cpp        template

@@ -1,7 +1,7 @@
 {
   "editor.wordWrap": "wordWrapColumn",
-  "editor.wordWrapColumn": 48,
-  "editor.rulers": [48],
+  "editor.wordWrapColumn": 63,
+  "editor.rulers": [63],
   "editor.wrappingIndent": "none",
   "editor.tabSize": 2,
   "editor.fontLigatures": false,

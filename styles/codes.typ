@@ -2,9 +2,21 @@
 
 #let default_ext = ".cpp"
 #let lang = "cpp"
-#let target_chars = 48 // Matches codes/trd-format.config.jsonc & VS Code editor.wordWrapColumn
-#let tab_size = 2      // Matches codes/trd-format.config.jsonc & VS Code editor.tabSize
-#let leading = 0.55em
+#let target_chars = 63     // Matches KACTL's ~58-60 char columns; update trd-format.config.jsonc & VS Code to match
+#let max_code_size = 6.3pt // Keeps code in the 6.0pt-6.5pt sweet spot
+#let tab_size = 2          // Matches codes/trd-format.config.jsonc & VS Code editor.tabSize
+#let leading = 0.48em      // Slightly tighter line spacing (was 0.55em)
+
+// Condensed monospace fonts scoped to code only so maths.typ & documents.typ stay unchanged
+#let code_mono_fonts = (
+  "Iosevka Fixed",
+  // "Iosevka",
+  // "Inconsolata",
+  // "Consolas",
+  // "Courier New",
+  // "Liberation Mono",
+  // "DejaVu Sans Mono",
+)
 
 // If template.cpp is NOT listed in order.txt, put its path here, e.g.:
 // #let extra_type_files = ("codes/template.cpp",)
@@ -344,14 +356,14 @@
   block(
     width: 100%,
     fill: colors.heading_bg,
-    inset: (x: 3pt, y: 2pt),
-    above: 3pt,
-    below: 2pt,
+    inset: (x: 3pt, y: 1.8pt),
+    above: 2.5pt,
+    below: 1.5pt,
     sticky: true,
     grid(
       columns: (1fr, auto),
       align: (left + horizon, right + horizon),
-      text(font: doc.serif_fonts, fill: colors.heading_fg, weight: "bold", size: 9pt, heading_body),
+      text(font: doc.serif_fonts, fill: colors.heading_fg, weight: "bold", size: 8.5pt, heading_body),
       text(font: doc.mono_fonts, fill: colors.heading_fg, size: 6pt, lc),
     ),
   )
@@ -381,20 +393,21 @@
   show heading.where(level: 1): it => render_heading(entry, it.body, doc)
   set raw(tab-size: tab_size, theme: theme)
   show raw: set text(
-    font: doc.mono_fonts,
+    font: code_mono_fonts,
     weight: "regular", // KACTL code is standard weight
     ligatures: false,
   )
-  // Exact character fit, whitespace-only wrapping
+  // Exact character fit, capped at max_code_size, whitespace-only wrapping
   show raw.where(block: true): it => context {
-    let char_w = measure(text(font: doc.mono_fonts, size: 10pt, ligatures: false, "0")).width
+    let char_w = measure(text(font: code_mono_fonts, size: 10pt, ligatures: false, "0")).width
     let fitted_size = 10pt * (doc.col_width / (target_chars * char_w)) * 0.995
-    set text(size: fitted_size)
+    let code_size = calc.min(max_code_size, fitted_size)
+    set text(size: code_size)
     set par(linebreaks: "simple")
     block(
       width: 100%,
-      above: 1.5pt,
-      below: 1.5pt,
+      above: 1pt,
+      below: 1pt,
       it,
     )
   }
