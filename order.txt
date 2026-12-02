@@ -1,5 +1,7 @@
 # Setup & General
-codes/setup.txt
+contest/setup.txt
+#contest/stress.sh
+contest/troubleshoot.txt
 codes/template.cpp
 codes/FastInput.cpp             template
 codes/OrderStatisticTree.cpp    template
