@@ -1,32 +1,25 @@
-/**
- * Author: Shahjalal Shohag
- * Source: https://github.com/ShahjalalShohag/code-library/blob/main/Math/Polynomial.cpp
- * Description: 
- * Status:
- */
+/* Description:
+ * Status: */
 const int N = 3e5 + 9, mod = 998244353;
 struct base {
   double x, y;
-
   base() {x = y = 0;}
-
-  base(double x, double y):x(x), y(y) {}};
-
+  base(double x, double y):x(x), y(y) {}
+};
 inline base operator + (base a, base b) {
-  return base(a.x + b.x, a.y + b.y);}
-
+  return base(a.x + b.x, a.y + b.y);
+}
 inline base operator - (base a, base b) {
-  return base(a.x - b.x, a.y - b.y);}
-
+  return base(a.x - b.x, a.y - b.y);
+}
 inline base operator * (base a, base b) {
-  return base(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x);}
-
+  return base(a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x);
+}
 inline base conj(base a) {return base(a.x, - a.y);}
 int lim = 1;
 vector<base>roots = {{0, 0}, {1, 0}};
 vector<int>rev = {0, 1};
 const double PI = acosl(- 1.0);
-
 void ensure_base(int p) {
   if (p <= lim)return;
   rev.resize(1<<p);
@@ -38,9 +31,10 @@ void ensure_base(int p) {
     for (int i = 1<<(lim - 1); i<(1<<lim); i++) {
       roots[i<<1] = roots[i];
       double angle_i = angle * (2 * i + 1 - (1<<lim));
-      roots[(i<<1) + 1] = base(cos(angle_i), sin(angle_i));}
-    lim++;}}
-
+      roots[(i<<1) + 1] = base(cos(angle_i), sin(angle_i));
+    }
+    lim++;
+}}
 void fft(vector<base> & a, int n = - 1) {
   if (n == - 1)n = a.size();
   assert((n & (n - 1)) == 0);
@@ -54,9 +48,9 @@ void fft(vector<base> & a, int n = - 1) {
       for (int j = 0; j<k; j++) {
         base z = a[i + j + k] * roots[j + k];
         a[i + j + k] = a[i + j] - z;
-        a[i + j] = a[i + j] + z;}}
+        a[i + j] = a[i + j] + z;
+}}
 //eq = 0: 4 FFTs in total. eq = 1: 3 FFTs in total
-
 vector<int>multiply(vector<int> & a, vector<int> & b,
   int eq = 0) {
   int need = a.size() + b.size() - 1;
@@ -68,7 +62,8 @@ vector<int>multiply(vector<int> & a, vector<int> & b,
   if (sz>(int)A.size())A.resize(sz);
   for (int i = 0; i<(int)a.size(); i++) {
     int x = (a[i] % mod + mod) % mod;
-    A[i] = base(x & ((1<<15) - 1), x>>15);}
+    A[i] = base(x & ((1<<15) - 1), x>>15);
+  }
   fill(A.begin() + a.size(), A.begin() + sz, base{0, 0});
   fft(A, sz);
   if (sz>(int)B.size())B.resize(sz);
@@ -76,9 +71,11 @@ vector<int>multiply(vector<int> & a, vector<int> & b,
   else {
     for (int i = 0; i<(int)b.size(); i++) {
       int x = (b[i] % mod + mod) % mod;
-      B[i] = base(x & ((1<<15) - 1), x>>15);}
+      B[i] = base(x & ((1<<15) - 1), x>>15);
+    }
     fill(B.begin() + b.size(), B.begin() + sz, base{0, 0});
-    fft(B, sz);}
+    fft(B, sz);
+  }
   double ratio = 0.25 / sz;
   base r2(0, - 1), r3(ratio, 0), r4(0, - ratio), r5(0, 1);
   for (int i = 0; i <= (sz>>1); i++) {
@@ -93,9 +90,11 @@ vector<int>multiply(vector<int> & a, vector<int> & b,
       base d1 = (B[j] + conj(B[i])) * r3,
         d2 = (B[j] - conj(B[i])) * r4;
       A[i] = c1 * d1 + c2 * d2 * r5;
-      B[i] = c1 * d2 + c2 * d1;}
+      B[i] = c1 * d2 + c2 * d1;
+    }
     A[j] = a1 * b1 + a2 * b2 * r5;
-    B[j] = a1 * b2 + a2 * b1;}
+    B[j] = a1 * b2 + a2 * b1;
+  }
   fft(A, sz);
   fft(B, sz);
   vector<int>res(need);
@@ -103,52 +102,53 @@ vector<int>multiply(vector<int> & a, vector<int> & b,
     long long aa = A[i].x + 0.5;
     long long bb = B[i].x + 0.5;
     long long cc = A[i].y + 0.5;
-    res[i] = (aa + ((bb % mod)<<15) + ((cc % mod)<<30)) % mod;}
-  return res;}
+    res[i] = (aa + ((bb % mod)<<15) + ((cc % mod)<<30)) % mod;
+  }
+  return res;
+}
 template<int32_t MOD>
 struct modint {
   int32_t value;
   modint() = default;
-
   modint(int32_t value_):value(value_) {}
-
   inline modint<MOD>operator + (modint<MOD>other)const {
     int32_t c = this->value + other.value;
-    return modint<MOD>(c >= MOD?c - MOD:c);}
-
+    return modint<MOD>(c >= MOD?c - MOD:c);
+  }
   inline modint<MOD>operator - (modint<MOD>other)const {
     int32_t c = this->value - other.value;
-    return modint<MOD>(c<0?c + MOD:c);}
-
+    return modint<MOD>(c<0?c + MOD:c);
+  }
   inline modint<MOD>operator * (modint<MOD>other)const {
     int32_t c = (int64_t)this->value * other.value % MOD;
-    return modint<MOD>(c<0?c + MOD:c);}
-
+    return modint<MOD>(c<0?c + MOD:c);
+  }
   inline modint<MOD> & operator += (modint<MOD>other) {
     this->value += other.value;
     if (this->value >= MOD)this->value -= MOD;
-    return * this;}
-
+    return * this;
+  }
   inline modint<MOD> & operator -= (modint<MOD>other) {
     this->value -= other.value;
     if (this->value<0)this->value += MOD;
-    return * this;}
-
+    return * this;
+  }
   inline modint<MOD> & operator *= (modint<MOD>other) {
     this->value = (int64_t)this->value * other.value % MOD;
     if (this->value<0)this->value += MOD;
-    return * this;}
-
+    return * this;
+  }
   inline modint<MOD>operator - ()const {
-    return modint<MOD>(this->value?MOD - this->value:0);}
-
+    return modint<MOD>(this->value?MOD - this->value:0);
+  }
   modint<MOD>pow(uint64_t k)const {
     modint<MOD>x = * this, y = 1;
     for (; k; k >>= 1) {
       if (k & 1)y *= x;
-      x *= x;}
-    return y;}
-
+      x *= x;
+    }
+    return y;
+  }
   modint sqrt()const {
     if (value == 0)return 0;
     if (MOD == 2)return 1;
@@ -161,89 +161,88 @@ struct modint {
     for (int z = 1;; z++)
       if (modint(z).pow((MOD - 1)>>1) == MOD - 1) {
         zQ = modint(z).pow(Q);
-        break;}
+        break;
+      }
     modint t = pow(Q), R = pow((Q + 1)>>1), r;
     while (true) {
       if (t == 1) {
         r = R;
-        break;}
+        break;
+      }
       for (i = 1; modint(t).pow(1<<i) != 1; i++);
       modint b = modint(zQ).pow(1<<(M - 1 - i));
-      M = i, zQ = b * b, t = t * zQ, R = R * b;}
-    return min(r, - r + MOD);}
-
+      M = i, zQ = b * b, t = t * zQ, R = R * b;
+    }
+    return min(r, - r + MOD);
+  }
   modint<MOD>inv()const {return pow(MOD - 2);}
   // MOD must be a prime
-
   inline modint<MOD>operator / (modint<MOD>other)const {
-    return * this * other.inv();}
-
+    return * this * other.inv();
+  }
   inline modint<MOD>operator /= (modint<MOD>other) {
-    return * this *= other.inv();}
-
+    return * this *= other.inv();
+  }
   inline bool operator == (modint<MOD>other)const {
-    return value == other.value;}
-
+    return value == other.value;
+  }
   inline bool operator != (modint<MOD>other)const {
-    return value != other.value;}
-
+    return value != other.value;
+  }
   inline bool operator<(modint<MOD>other)const {
-    return value<other.value;}
-
+    return value<other.value;
+  }
   inline bool operator>(modint<MOD>other)const {
-    return value>other.value;}};
-
+    return value>other.value;
+}};
 template<int32_t MOD>
 modint<MOD>operator * (int64_t value, modint<MOD>n) {
-  return modint<MOD>(value) * n;}
-
+  return modint<MOD>(value) * n;
+}
 template<int32_t MOD>
 modint<MOD>operator * (int32_t value, modint<MOD>n) {
-  return modint<MOD>(value % MOD) * n;}
-
+  return modint<MOD>(value % MOD) * n;
+}
 template<int32_t MOD>
 ostream & operator<<(ostream & out, modint<MOD>n) {
-  return out<<n.value;}
+  return out<<n.value;
+}
 using mint = modint<mod>;
 struct poly {
   vector<mint>a;
-
   inline void normalize() {
-    while ((int)a.size() && a.back() == 0)a.pop_back();}
-
+    while ((int)a.size() && a.back() == 0)a.pop_back();
+  }
   template<class...Args>
   poly(Args...args):a(args...) {}
-
   poly(const initializer_list<mint> & x):a(x.begin(),
     x.end()) {}
-
   int size()const {return(int)a.size();}
-
   inline mint coef(const int i)const {
-    return(i<a.size() && i >= 0)?a[i]:mint(0);}
-
+    return(i<a.size() && i >= 0)?a[i]:mint(0);
+  }
   mint operator[](const int i)const {
-    return(i<a.size() && i >= 0)?a[i]:mint(0);}
+    return(i<a.size() && i >= 0)?a[i]:mint(0);
+  }
   //Beware!! p[i] = k won't change the value of p.a[i]
-
   bool is_zero()const {
     for (int i = 0; i<size(); i++)if (a[i] != 0)return 0;
-    return 1;}
-
+    return 1;
+  }
   poly operator + (const poly & x)const {
     int n = max(size(), x.size());
     vector<mint>ans(n);
     for (int i = 0; i<n; i++)ans[i] = coef(i) + x.coef(i);
     while ((int)ans.size() && ans.back() == 0)ans.pop_back();
-    return ans;}
-
+    return ans;
+  }
   poly operator - (const poly & x)const {
     int n = max(size(), x.size());
     vector<mint>ans(n);
     for (int i = 0; i<n; i++)ans[i] = coef(i) - x.coef(i);
     while ((int)ans.size() && ans.back() == 0)ans.pop_back();
-    return ans;}
-
+    return ans;
+  }
   poly operator * (const poly & b)const {
     if (is_zero() || b.is_zero())return{};
     vector<int>A, B;
@@ -253,75 +252,76 @@ struct poly {
     vector<mint>ans;
     for (auto x:res)ans.push_back(mint(x));
     while ((int)ans.size() && ans.back() == 0)ans.pop_back();
-    return ans;}
-
+    return ans;
+  }
   poly operator * (const mint & x)const {
     int n = size();
     vector<mint>ans(n);
     for (int i = 0; i<n; i++)ans[i] = a[i] * x;
-    return ans;}
-
+    return ans;
+  }
   poly operator / (const mint & x)const {
-    return(* this) * x.inv();}
-
+    return(* this) * x.inv();
+  }
   poly & operator += (const poly & x) {
-    return * this = (* this) + x;}
-
+    return * this = (* this) + x;
+  }
   poly & operator -= (const poly & x) {
-    return * this = (* this) - x;}
-
+    return * this = (* this) - x;
+  }
   poly & operator *= (const poly & x) {
-    return * this = (* this) * x;}
-
+    return * this = (* this) * x;
+  }
   poly & operator *= (const mint & x) {
-    return * this = (* this) * x;}
-
+    return * this = (* this) * x;
+  }
   poly & operator /= (const mint & x) {
-    return * this = (* this) / x;}
-
+    return * this = (* this) / x;
+  }
   poly mod_xk(int k)const {
-    return{a.begin(), a.begin() + min(k, size())};}
+    return{a.begin(), a.begin() + min(k, size())};
+  }
   //modulo by x^k
-
   poly mul_xk(int k)const {
     // multiply by x^k
     poly ans(* this);
     ans.a.insert(ans.a.begin(), k, 0);
-    return ans;}
-
+    return ans;
+  }
   poly div_xk(int k)const {
     // divide by x^k
     return vector<mint>(a.begin() + min(k, (int)a.size()),
-      a.end());}
-
+      a.end());
+  }
   poly substr(int l, int r)const {
     // return mod_xk(r).div_xk(l)
     l = min(l, size());
     r = min(r, size());
-    return vector<mint>(a.begin() + l, a.begin() + r);}
-
+    return vector<mint>(a.begin() + l, a.begin() + r);
+  }
   poly reverse_it(int n, bool rev = 0)const {
     // reverses and leaves only n terms
     poly ans(* this);
     if (rev) {
       // if rev = 1 then tail goes to head
-      ans.a.resize(max(n, (int)ans.a.size()));}
+      ans.a.resize(max(n, (int)ans.a.size()));
+    }
     reverse(ans.a.begin(), ans.a.end());
-    return ans.mod_xk(n);}
-
+    return ans.mod_xk(n);
+  }
   poly differentiate()const {
     int n = size();
     vector<mint>ans(n);
     for (int i = 1; i<size(); i++)ans[i - 1] = coef(i) * i;
-    return ans;}
-
+    return ans;
+  }
   poly integrate()const {
     int n = size();
     vector<mint>ans(n + 1);
     for (int i = 0; i<size(); i++)
       ans[i + 1] = coef(i) / (i + 1);
-    return ans;}
-
+    return ans;
+  }
   poly inverse(int n)const {
     // 1 / p(x) % x^n, O(nlogn)
     assert(!is_zero());
@@ -331,8 +331,8 @@ struct poly {
       ans =
         (ans * mint(2) - ans * ans * mod_xk(2 * i)).mod_xk(2 *
         i);
-    return ans.mod_xk(n);}
-
+    return ans.mod_xk(n);
+  }
   pair<poly, poly>divmod_slow(const poly & b)const {
     // when divisor or quotient is small
     vector<mint>A(a);
@@ -343,10 +343,11 @@ struct poly {
         for (size_t i = 0; i<b.a.size(); i++)
           A[A.size() - i - 1] -=
             ans.back() * b.a[b.a.size() - i - 1];
-      A.pop_back();}
+      A.pop_back();
+    }
     reverse(ans.begin(), ans.end());
-    return{ans, A};}
-
+    return{ans, A};
+  }
   pair<poly, poly>divmod(const poly & b)const {
     // returns quotient and remainder of a mod b
     if (size()<b.size())return{poly{0}, * this};
@@ -356,26 +357,26 @@ struct poly {
       (reverse_it(d + 1) *
       b.reverse_it(d + 1).inverse(d + 1)).mod_xk(d +
       1).reverse_it(d + 1, 1);
-    return{D, * this - (D * b)};}
-
+    return{D, * this - (D * b)};
+  }
   poly operator / (const poly & t)const {
-    return divmod(t).first;}
-
+    return divmod(t).first;
+  }
   poly operator % (const poly & t)const {
-    return divmod(t).second;}
-
+    return divmod(t).second;
+  }
   poly & operator /= (const poly & t) {
-    return * this = divmod(t).first;}
-
+    return * this = divmod(t).first;
+  }
   poly & operator %= (const poly & t) {
-    return * this = divmod(t).second;}
-
+    return * this = divmod(t).second;
+  }
   poly log(int n)const {
     //ln p(x) mod x^n
     assert(a[0] == 1);
     return(differentiate().mod_xk(n) *
-      inverse(n)).integrate().mod_xk(n);}
-
+      inverse(n)).integrate().mod_xk(n);
+  }
   poly exp(int n)const {
     //e ^ p(x) mod x^n
     if (is_zero())return{1};
@@ -385,10 +386,11 @@ struct poly {
     while (i<n) {
       poly C = ans.log(2 * i).div_xk(i) - substr(i, 2 * i);
       ans -= (ans * C).mod_xk(i).mul_xk(i);
-      i *= 2;}
-    return ans.mod_xk(n);}
+      i *= 2;
+    }
+    return ans.mod_xk(n);
+  }
   //better for small k, k < 100000
-
   poly pow(int k, int n)const {
     // p(x)^k mod x^n
     if (is_zero())return * this;
@@ -396,17 +398,18 @@ struct poly {
     while (k) {
       if (k & 1)ans = (ans * b).mod_xk(n);
       b = (b * b).mod_xk(n);
-      k >>= 1;}
-    return ans;}
-
+      k >>= 1;
+    }
+    return ans;
+  }
   int leading_xk()const {
     //minimum i such that C[i] > 0
     if (is_zero())return 1000000000;
     int res = 0;
     while (a[res] == 0)res++;
-    return res;}
+    return res;
+  }
   //better for k > 100000
-
   poly pow2(int k, int n)const {
     // p(x)^k mod x^n
     if (is_zero())return * this;
@@ -417,18 +420,20 @@ struct poly {
     if (1LL * i * k>n)ans = {0};
     else ans = ans.mul_xk(i * k).mod_xk(n);
     ans *= (j.pow(k));
-    return ans;}
+    return ans;
+  }
   // if the poly is not zero but the result is zero, then no
   // solution
-
   poly sqrt(int n)const {
     if ((* this)[0] == mint(0)) {
       for (int i = 1; i<size(); i++)
         if ((* this)[i] != mint(0)) {
           if (i & 1)return{};
           if (n - i / 2 <= 0)break;
-          return div_xk(i).sqrt(n - i / 2).mul_xk(i / 2);}
-      return{};}
+          return div_xk(i).sqrt(n - i / 2).mul_xk(i / 2);
+        }
+      return{};
+    }
     mint s = (* this)[0].sqrt();
     if (s == 0)return{};
     poly y = * this / (* this)[0];
@@ -436,8 +441,8 @@ struct poly {
     mint inv2 = mint(1) / 2;
     for (int i = 1; i<n; i <<= 1)
       ret = (ret + y.mod_xk(i<<1) * ret.inverse(i<<1)) * inv2;
-    return ret.mod_xk(n) * s;}
-
+    return ret.mod_xk(n) * s;
+  }
   poly root(int n, int k = 2)const {
     //kth root of p(x) mod x^n
     if (is_zero())return * this;
@@ -450,24 +455,25 @@ struct poly {
         q =
           q * mint(k - 1) + mod_xk(2 * i) *
           q.inverse(2 * i).pow(k - 1, 2 * i);
-      q = q.mod_xk(2 * i) / mint(k);}
-    return q.mod_xk(n);}
-
+      q = q.mod_xk(2 * i) / mint(k);
+    }
+    return q.mod_xk(n);
+  }
   poly mulx(mint x) {
     //component-wise multiplication with x^k
     mint cur = 1;
     poly ans(* this);
     for (int i = 0; i<size(); i++)ans.a[i] *= cur, cur *= x;
-    return ans;}
-
+    return ans;
+  }
   poly mulx_sq(mint x) {
     //component-wise multiplication with x^{k^2}
     mint cur = x, total = 1, xx = x * x;
     poly ans(* this);
     for (int i = 0; i<size(); i++)
       ans.a[i] *= total, total *= cur, cur *= xx;
-    return ans;}
-
+    return ans;
+  }
   vector<mint>chirpz_even(mint z, int n) {
     //P(1), P(z^2), P(z^4), ..., P(z^2(n-1))
     int m = size() - 1;
@@ -478,13 +484,14 @@ struct poly {
       if (i <= m)vv[m - i] = total;
       if (i<n)vv[m + i] = total;
       total *= cur;
-      cur *= zz;}
+      cur *= zz;
+    }
     poly w = (mulx_sq(z) * vv).substr(m, m + n).mulx_sq(z);
     vector<mint>ans(n);
     for (int i = 0; i<n; i++)ans[i] = w[i];
-    return ans;}
+    return ans;
+  }
   //O(nlogn)
-
   vector<mint>chirpz(mint z, int n) {
     //P(1), P(z), P(z^2), ..., P(z^(n-1))
     auto even = chirpz_even(z, (n + 1) / 2);
@@ -492,19 +499,20 @@ struct poly {
     vector<mint>ans(n);
     for (int i = 0; i<n / 2; i++) {
       ans[2 * i] = even[i];
-      ans[2 * i + 1] = odd[i];}
+      ans[2 * i + 1] = odd[i];
+    }
     if (n % 2 == 1)ans[n - 1] = even.back();
-    return ans;}
-
+    return ans;
+  }
   poly shift_it(int m, vector<poly> & pw) {
     if (size() <= 1)return * this;
     while (m >= size())m /= 2;
     poly q(a.begin() + m, a.end());
     return q.shift_it(m, pw) * pw[m] + mod_xk(m).shift_it(m,
-      pw);}
+      pw);
+  }
   ;
   //n log(n)
-
   poly shift(mint a) {
     //p(x + a)
     int n = size();
@@ -514,18 +522,19 @@ struct poly {
     pw[1] = poly({a, 1});
     int i = 2;
     for (; i<n; i *= 2)pw[i] = pw[i / 2] * pw[i / 2];
-    return shift_it(i, pw);}
-
+    return shift_it(i, pw);
+  }
   mint eval(mint x) {
     // evaluates in single point x
     mint ans(0);
     for (int i = size() - 1; i >= 0; i--) {
       ans *= x;
-      ans += a[i];}
-    return ans;}
+      ans += a[i];
+    }
+    return ans;
+  }
   // p(g(x))
   // O(n^2 logn)
-
   poly composition_brute(poly g, int deg) {
     int n = size();
     poly c(deg, 0), pw({1});
@@ -533,11 +542,12 @@ struct poly {
       int d = min(deg, (int)pw.size());
       for (int j = 0; j<d; j++)c.a[j] += coef(i) * pw[j];
       pw *= g;
-      if (pw.size()>deg)pw.a.resize(deg);}
-    return c;}
+      if (pw.size()>deg)pw.a.resize(deg);
+    }
+    return c;
+  }
   // p(g(x))
   // O(nlogn * sqrt(nlogn))
-
   poly composition(poly g, int deg) {
     int n = size();
     int k = 1;
@@ -548,7 +558,8 @@ struct poly {
     vector<poly>pw(k + 3, poly({1}));
     for (int i = 1; i <= k + 2; i++) {
       pw[i] = pw[i - 1] * g;
-      if (pw[i].size()>deg)pw[i].a.resize(deg);}
+      if (pw[i].size()>deg)pw[i].a.resize(deg);
+    }
     vector<poly>fi(k, poly(deg, 0));
     for (int i = 0; i<k; i++)
       for (int j = 0; j<d; j++) {
@@ -556,24 +567,26 @@ struct poly {
         if (idx >= n)break;
         int sz = min(fi[i].size(), pw[j].size());
         for (int t = 0; t<sz; t++)
-          fi[i].a[t] += pw[j][t] * coef(idx);}
+          fi[i].a[t] += pw[j][t] * coef(idx);
+      }
     poly ret(deg, 0), gd({1});
     for (int i = 0; i<k; i++) {
       fi[i] = fi[i] * gd;
       int sz = min((int)ret.size(), (int)fi[i].size());
       for (int j = 0; j<sz; j++)ret.a[j] += fi[i][j];
       gd = gd * pw[d];
-      if (gd.size()>deg)gd.a.resize(deg);}
-    return ret;}
-
+      if (gd.size()>deg)gd.a.resize(deg);
+    }
+    return ret;
+  }
   poly build(vector<poly> & ans, int v, int l, int r,
     vector<mint> & vec) {
     //builds evaluation tree for (x-a1)(x-a2)...(x-an)
     if (l == r)return ans[v] = poly({ - vec[l], 1});
     int mid = l + r>>1;
     return ans[v] = build(ans, 2 * v, l, mid, vec) * build(ans,
-      2 * v + 1, mid + 1, r, vec);}
-
+      2 * v + 1, mid + 1, r, vec);
+  }
   vector<mint>eval(vector<poly> & tree, int v, int l, int r,
     vector<mint> & vec) {
     // auxiliary evaluation function
@@ -581,24 +594,25 @@ struct poly {
     if (size()<400) {
       vector<mint>ans(r - l + 1, 0);
       for (int i = l; i <= r; i++)ans[i - l] = eval(vec[i]);
-      return ans;}
+      return ans;
+    }
     int mid = l + r>>1;
     auto A = (* this % tree[2 * v]).eval(tree, 2 * v, l, mid,
       vec);
     auto B = (* this % tree[2 * v + 1]).eval(tree, 2 * v + 1,
       mid + 1, r, vec);
     A.insert(A.end(), B.begin(), B.end());
-    return A;}
+    return A;
+  }
   //O(nlog^2n)
-
   vector<mint>eval(vector<mint>x) {
     // evaluate polynomial in (x_0, ..., x_n-1)
     int n = x.size();
     if (is_zero())return vector<mint>(n, mint(0));
     vector<poly>tree(4 * n);
     build(tree, 1, 0, n - 1, x);
-    return eval(tree, 1, 0, n - 1, x);}
-
+    return eval(tree, 1, 0, n - 1, x);
+  }
   poly interpolate(vector<poly> & tree, int v, int l, int r,
     int ly, int ry, vector<mint> & y) {
     //auxiliary interpolation function
@@ -609,9 +623,9 @@ struct poly {
       mid, ly, midy, y);
     auto B = (* this % tree[2 * v + 1]).interpolate(tree,
       2 * v + 1, mid + 1, r, midy + 1, ry, y);
-    return A * tree[2 * v + 1] + B * tree[2 * v];}};
+    return A * tree[2 * v + 1] + B * tree[2 * v];
+}};
 //O(nlog^2n)
-
 poly interpolate(vector<mint>x, vector<mint>y) {
   //interpolates minimum polynomial from (xi, yi) pairs
   int n = x.size();
@@ -621,17 +635,16 @@ poly interpolate(vector<mint>x, vector<mint>y) {
   poly tmp({1});
   return tmp.build(tree, 1, 0, n - 1,
     x).differentiate().interpolate(tree, 1, 0, n - 1, 0, n - 1,
-    y);}
+    y);
+}
 //O(a.size() * b.size())
 //if gcd.size() - 1 = number of common roots between a and b
-
 poly gcd(poly a, poly b) {return b.is_zero()?a:gcd(b, a % b);}
 // Let ra_0, ..., ra_n be the roots of A and rb_0, ..., rb_m be
 // the roots of B
 // resultant = A(rb_0) * ... A(rb_m). It is 0 iif there is a
 // common root between A and B
 //O(a.size() * b.size())
-
 mint resultant(poly a, poly b) {
   //computes resultant of a and b, assert(!a.is_zero())
   if (b.is_zero() || a.is_zero())return 0;
@@ -645,8 +658,8 @@ mint resultant(poly a, poly b) {
       b.a.back().pow(pw) *
       mint(((b.size() - 1) & (a.size() - 1) & 1)? - 1:1);
     mint ans = resultant(b, a);
-    return ans * mul;}}
-
+    return ans * mul;
+}}
 int32_t main() {
   ios_base::sync_with_stdio(0);
   cin.tie(0);
@@ -658,14 +671,17 @@ int32_t main() {
   for (int i = 1; i <= n; i++) {
     int x;
     cin>>x;
-    if (x <= m)a[x] = - 4;}
+    if (x <= m)a[x] = - 4;
+  }
   b = poly(a).root(m + 1).a;
   if (b.size() == 1) {
     for (int i = 1; i <= m; i++)cout<<0<<'\n';
-    return 0;}
+    return 0;
+  }
   b[0] += 1;
   a = poly(b).inverse(m + 1).a;
   a.resize(m + 1);
   for (int i = 1; i <= m; i++)cout<<a[i] * 2<<'\n';
-  return 0;}
+  return 0;
+}
 // https://codeforces.com/problemset/problem/438/E

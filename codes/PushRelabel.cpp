@@ -1,13 +1,7 @@
-/**
- * Author: Simon Lindholm
- * Date: 2015-02-24
- * License: CC0
- * Source: Wikipedia, tinyKACTL
- * Description: Push-relabel using the highest label selection rule and the gap heuristic. Quite fast in practice.
+/* Description: Push-relabel using the highest label selection rule and the gap heuristic. Quite fast in practice.
  *  To obtain the actual flow, look at positive values only.
  * Time: $O(V^2\sqrt E)$
- * Status: Tested on Kattis and SPOJ, and stress-tested
- */
+ * Status: Tested on Kattis and SPOJ, and stress-tested */
 struct PushRelabel {
   struct Edge {int dest, back; ll f, c;};
   vector<vector<Edge>>g;
@@ -15,15 +9,13 @@ struct PushRelabel {
   vector<Edge * >cur;
   vector<vi>hs;
   vi H;
-
   PushRelabel(int n):g(n), ec(n), cur(n), hs(2 * n), H(n) {}
-
   void addEdge(int s, int t, ll cap, ll rcap = 0) {
     if (s == t)return;
     g[s].push_back({t, sz(g[t]), 0, cap});
-    g[t].push_back({s, sz(g[s]) - 1, 0, rcap});}
+    g[t].push_back({s, sz(g[s]) - 1, 0, rcap});
+  }
   // rcap = cap on bidirectional
-
   void addFlow(Edge & e, ll f) {
     Edge & back = g[e.dest][e.back];
     if (!ec[e.dest] && f)hs[H[e.dest]].push_back(e.dest);
@@ -32,8 +24,8 @@ struct PushRelabel {
     ec[e.dest] += f;
     back.f -= f;
     back.c += f;
-    ec[back.dest] -= f;}
-
+    ec[back.dest] -= f;
+  }
   ll calc(int s, int t) {
     int v = sz(g);
     H[s] = v;
@@ -59,6 +51,7 @@ struct PushRelabel {
           hi = H[u];
         }else if (cur[u]->c && H[u] == H[cur[u]->dest] + 1)
           addFlow(* cur[u], min(ec[u], cur[u]->c));
-        else ++cur[u];}}}
-
-  bool leftOfMinCut(int a) {return H[a] >= sz(g);}};
+        else ++cur[u];
+  }}}
+  bool leftOfMinCut(int a) {return H[a] >= sz(g);}
+};

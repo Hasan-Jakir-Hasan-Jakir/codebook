@@ -1,9 +1,4 @@
-/**
- * Author: 罗穗骞, chilli
- * Date: 2019-04-11
- * License: Unknown
- * Source: Suffix array - a powerful tool for dealing with strings
- * (Chinese IOI National team training paper, 2009)
+/* (Chinese IOI National team training paper, 2009)
  * Description: Builds suffix array for a string.
  * \texttt{sa[i]} is the starting index of the suffix which
  * is $i$'th in the sorted suffix array.
@@ -11,13 +6,11 @@
  * \texttt{lcp[i] = lcp(sa[i], sa[i-1])}, \texttt{lcp[0] = 0}.
  * The input string must not contain any nul chars.
  * Time: O(n \log n)
- * Status: stress-tested
- */
+ * Status: stress-tested */
 struct SuffixArray {
   vi sa, lcp;
   // passing V<int> also works
   // loop with no body, wrong indentation
-
   SuffixArray(string s, int lim = 256) {
     s.push_back(0);
     int n = sz(s), k = 0, a, b;
@@ -33,8 +26,10 @@ struct SuffixArray {
       swap(x, y), p = 1, x[sa[0]] = 0;
       rep(i, 1, n)a = sa[i - 1], b = sa[i],
         x[b] = (y[a] == y[b] &&
-        y[a + j] == y[b + j])?p - 1:p++;}
+        y[a + j] == y[b + j])?p - 1:p++;
+    }
     for (int i = 0, j; i<n - 1; lcp[x[i++]] = k)
       for (k && k--, j = sa[x[i] - 1]; s[i + k] == s[j + k];
         k++)
-        ;}};
+        ;
+}};

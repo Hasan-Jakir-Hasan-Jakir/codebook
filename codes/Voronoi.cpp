@@ -1,22 +1,15 @@
-/**
- * Author: Ruhan Habib
- * Date: 2024
- * License:
- * Source:
- * Description: Not so fast Voronoi from FastDelaunay
+/* Description: Not so fast Voronoi from FastDelaunay
  * Assumes that there are no duplicate points and that not all points are on a single line.
  * Each circumcircle contains none of the input points.
  * Should work for doubles as well, but haven't checked
  * This can be optimized to use much less memory if needed. Also manually fix BIG.
  * Time: O(n \log n)
- * Status:
- */
+ * Status: */
 #include "FastDelaunay.h"
 struct voronoi_graph {
   using P = Point<ll>;
   using Pd = Point<double>;
   const double BIG = 1e8;
-
   static Pd promote(P p) {return Pd(p.x, p.y);}
   vector<tuple<P, P, P>>nodes;
   vector<vector<tuple<pair<P, P>, int, Pd>>>adj;
@@ -26,7 +19,6 @@ struct voronoi_graph {
   // v is the index of the adjacent node. it is -1 if the edge
   // goes to infty
   // circumcenter(node) + Direction gives us the other vertex
-
   voronoi_graph(const vector<P> & pts) {
     auto t = delaunay::triangulate(pts);
     assert(sz(t) % 3 == 0);
@@ -73,12 +65,13 @@ struct voronoi_graph {
           ((promote(a + b) / 2.0) - get_vertex(x)) * (out?
           - 1.0:1.0);
         adj[x].emplace_back(delaunay_edges[i].first, - 1,
-          dir * BIG);}}}
-
+          dir * BIG);
+  }}}
   Pd get_vertex(int i) {
     auto[a, b, c] = nodes[i];
-    return ccCenter(promote(a), promote(b), promote(c));}
-
+    return ccCenter(promote(a), promote(b), promote(c));
+  }
   pair<Pd, Pd>get_edge(int i, int j) {
     const Pd vi = get_vertex(i);
-    return{vi, vi + get<2>(adj[i][j])};}};
+    return{vi, vi + get<2>(adj[i][j])};
+}};

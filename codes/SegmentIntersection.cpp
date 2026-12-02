@@ -1,9 +1,4 @@
-/**
- * Author: Victor Lecomte, chilli
- * Date: 2019-04-27
- * License: CC0
- * Source: https://vlecomte.github.io/cp-geo.pdf
- * Description:\\
+/* Description:\\
 \begin{minipage}{65mm}
 If a unique intersection point between the line segments going from s1 to e1 and from s2 to e2 exists then it is returned.
 If no intersection point exists an empty vector is returned. If infinitely many exist a vector with 2 elements is returned, containing the endpoints of the common line segment.
@@ -17,11 +12,9 @@ Products of three coordinates are used in intermediate steps so watch out for ov
  * vector<P> inter = segInter(s1,e1,s2,e2);
  * if (sz(inter)==1)
  *   cout << "segments intersect at " << inter[0] << endl;
- * Status: stress-tested, tested on kattis:intersection
- */
+ * Status: stress-tested, tested on kattis:intersection */
 #include "Point.h"
 #include "OnSegment.h"
-
 template<class P>
 vector<P>segInter(P a, P b, P c, P d) {
   auto oa = c.cross(d, a), ob = c.cross(d, b),
@@ -34,4 +27,5 @@ vector<P>segInter(P a, P b, P c, P d) {
   if (onSegment(c, d, b))s.insert(b);
   if (onSegment(a, b, c))s.insert(c);
   if (onSegment(a, b, d))s.insert(d);
-  return{all(s)};}
+  return{all(s)};
+}

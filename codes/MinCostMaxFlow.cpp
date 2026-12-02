@@ -1,13 +1,8 @@
-/**
- * Author: Stanford
- * Date: Unknown
- * Source: Stanford Notebook
- * Description: Min-cost max-flow.
+/* Description: Min-cost max-flow.
  *  If costs can be negative, call setpi before maxflow, but note that negative cost cycles are not supported.
  *  To obtain the actual flow, look at positive values only.
  * Status: Tested on kattis:mincostmaxflow, stress-tested against another implementation
- * Time: $O(F E \log(V))$ where F is max flow. $O(VE)$ for setpi.
- */
+ * Time: $O(F E \log(V))$ where F is max flow. $O(VE)$ for setpi. */
 // #include <bits/extc++.h> /// include-line, keep-include
 const ll INF = numeric_limits<ll>::max() / 4;
 struct MCMF {
@@ -17,16 +12,14 @@ struct MCMF {
   vi seen;
   V<ll>dist, pi;
   V<edge * >par;
-
   MCMF(int N):N(N), ed(N), seen(N), dist(N), pi(N), par(N) {}
-
   void addEdge(int from, int to, ll cap, ll cost) {
     if (from == to)return;
     ed[from].push_back(edge{from, to, sz(ed[to]), cap, cost,
       0});
     ed[to].push_back(edge{to, from, sz(ed[from]) - 1, 0,
-      - cost, 0});}
-
+      - cost, 0});
+  }
   void path(int s) {
     fill(all(seen), 0);
     fill(all(dist), INF);
@@ -48,10 +41,11 @@ struct MCMF {
             par[e.to] = & e;
             if (its[e.to] == q.end())
               its[e.to] = q.push({ - dist[e.to], e.to});
-            else q.modify(its[e.to], { - dist[e.to], e.to});}}}
-    rep(i, 0, N)pi[i] = min(pi[i] + dist[i], INF);}
+            else q.modify(its[e.to], { - dist[e.to], e.to});
+    }}}
+    rep(i, 0, N)pi[i] = min(pi[i] + dist[i], INF);
+  }
   // Hash without maxflow() setpi() = 061a45
-
   pair<ll, ll>maxflow(int s, int t) {
     ll totflow = 0, totcost = 0;
     while (path(s), seen[t]) {
@@ -61,11 +55,12 @@ struct MCMF {
       totflow += fl;
       for (edge * x = par[t]; x; x = par[x->from]) {
         x->flow += fl;
-        ed[x->to][x->rev].flow -= fl;}}
+        ed[x->to][x->rev].flow -= fl;
+    }}
     rep(i, 0, N)for (edge & e:ed[i])totcost += e.cost * e.flow;
-    return{totflow, totcost / 2};}
+    return{totflow, totcost / 2};
+  }
   // Hash without setpi() = d04eb5
-
   void setpi(int s) {
     fill(all(pi), INF);
     pi[s] = 0;
@@ -77,4 +72,5 @@ struct MCMF {
         ed[i])if (e.cap)if ((v =
         pi[i] + e.cost)<pi[e.to])pi[e.to] = v, ch = 1;
     // negative cost cycle
-    assert(it >= 0);}};
+    assert(it >= 0);
+}};

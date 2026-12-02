@@ -1,15 +1,9 @@
-/**
- * Author: Simon Lindholm
- * Date: 2015-03-19
- * License: CC0
- * Source: me
- * Description:
- */
+/* Description: */
 #define F {...; ++i;}
 int i = from;
 while (i & 3 && i<to)
   // for alignment, if needed
-  F while (i + 4 <= to) {F F F F}
+F while (i + 4 <= to) {F F F F}
 while (i<to)F int n32 = n / 32;
 while (n32--) {
 #define F(i) a[i] = a[i] == x ? y : a[i];
@@ -22,4 +16,5 @@ while (n32--) {
   FP(20);
   FP(24);
   FP(28);
-  a += 32;}
+  a += 32;
+}

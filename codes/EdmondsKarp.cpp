@@ -1,13 +1,6 @@
-/**
- * Author: Chen Xing
- * Date: 2009-10-13
- * License: CC0
- * Source: N/A
- * Description: Flow algorithm with guaranteed complexity $O(VE^2)$. To get edge flow values, compare
+/* Description: Flow algorithm with guaranteed complexity $O(VE^2)$. To get edge flow values, compare
  * capacities before and after, and take the positive values only.
- * Status: stress-tested
- */
-
+ * Status: stress-tested */
 template<class T>
 T edmondsKarp(vector<unordered_map<int, T>> & graph,
   int source, int sink) {
@@ -19,14 +12,14 @@ T edmondsKarp(vector<unordered_map<int, T>> & graph,
     par[source] = 0;
     int ptr = 1;
     q[0] = source;
-
     rep(i, 0, ptr) {
       int x = q[i];
       for (auto e:graph[x])
         if (par[e.first] == - 1 && e.second>0) {
           par[e.first] = x;
           q[ptr++] = e.first;
-          if (e.first == sink)goto out;}}
+          if (e.first == sink)goto out;
+    }}
     return flow;
     out:T inc = numeric_limits<T>::max();
     for (int y = sink; y != source; y = par[y])
@@ -35,4 +28,5 @@ T edmondsKarp(vector<unordered_map<int, T>> & graph,
     for (int y = sink; y != source; y = par[y]) {
       int p = par[y];
       if ((graph[p][y] -= inc) <= 0)graph[p].erase(y);
-      graph[y][p] += inc;}}}
+      graph[y][p] += inc;
+}}}

@@ -1,12 +1,6 @@
-/**
- * Author: Ruhan Habib
- * Date:
- * License: 
- * Source:
- * Description: Nice uniform real/int distribution wrapper
- * Time: 
- * Status: untested
- */
+/* Description: Nice uniform real/int distribution wrapper
+ * Time:
+ * Status: untested */
 mt19937 rng(
   chrono::steady_clock::now().time_since_epoch().count());
 // use mt19937_64 for long long

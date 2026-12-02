@@ -1,14 +1,8 @@
-/**
- * Author: Johan Sannemo, Simon Lindholm
- * Date: 2016-12-15
- * License: CC0
- * Description: Finds a minimum vertex cover in a bipartite graph.
+/* Description: Finds a minimum vertex cover in a bipartite graph.
  *  The size is the same as the size of a maximum matching, and
  *  the complement is a maximum independent set.
- * Status: stress-tested
- */
+ * Status: stress-tested */
 #include "HopcroftKarp.h"
-
 vi cover(vector<vi> & g, int n, int m) {
   vi match(m, - 1);
   int res = hopcroftKarp(g, match);
@@ -23,8 +17,10 @@ vi cover(vector<vi> & g, int n, int m) {
     for (int e:g[i])
       if (!seen[e] && match[e] != - 1) {
         seen[e] = 1;
-        q.push_back(match[e]);}}
+        q.push_back(match[e]);
+  }}
   rep(i, 0, n)if (!lfound[i])cover.push_back(i);
   rep(i, 0, m)if (seen[i])cover.push_back(n + i);
   assert(sz(cover) == res);
-  return cover;}
+  return cover;
+}
