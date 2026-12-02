@@ -9,7 +9,6 @@
  * Time: Both operations are $O(\log N)$.
  * Status: Stress-tested
  */
-#pragma once
 struct FT {
   int n;
   V<ll>s;

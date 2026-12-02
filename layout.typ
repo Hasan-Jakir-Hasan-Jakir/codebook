@@ -268,7 +268,7 @@
 // 5. Compact 2-Column Table of Contents
 // TITLE BANNER REMOVED
 #let render_toc(entries, folders) = context {
-  set text(font: serif_fonts, size: 8pt, weight: "bold", fill: black)
+  set text(font: serif_fonts, size: 6.3pt, weight: "bold", fill: black)
   let headings = query(heading.where(level: 1))
   let items = ()
   for (i, entry) in entries.enumerate() {
@@ -300,7 +300,7 @@
   table(
     columns: (1fr, 1fr),
     stroke: none,
-    inset: (x: 2pt, y: 3pt),
+    inset: (x: 2pt, y: 2pt),
     table.vline(x: 1, start: 0, stroke: 0.5pt + black),
     stack(dir: ttb, spacing: 0.44em, ..left_items),
     stack(dir: ttb, spacing: 0.44em, ..right_items),

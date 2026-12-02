@@ -1,59 +1,65 @@
-// Heavy-Light Decomposition (0-indexed tree).
-// O(N) build, O(log N) sub, O(log^2 N) path.
-// Edges: store on child, skip lca in qryPath.
+/**
+ * Author: Benjamin Qi, Oleksandr Kulkov, chilli
+ * Date: 2020-01-12
+ * License: CC0
+ * Source: https://codeforces.com/blog/entry/53170, https://github.com/bqi343/USACO/blob/master/Implementations/content/graphs%20(12)/Trees%20(10)/HLD%20(10.3).h
+ * Description: Decomposes a tree into vertex disjoint heavy paths and light
+ * edges such that the path from any leaf to the root contains at most log(n)
+ * light edges. Code does additive modifications and max queries, but can
+ * support commutative segtree modifications/queries on paths and subtrees.
+ * Takes as input the full adjacency list. VALS\_EDGES being true means that
+ * values are stored in the edges, as opposed to the nodes. All values
+ * initialized to the segtree default. Root must be 0.
+ * Time: O((\log N)^2)
+ * Status: stress-tested against old HLD
+ */
+#include "../data-structures/LazySegmentTree.h"
+template<bool VALS_EDGES>
 struct HLD {
-  int n = 0;
-  vi par, dep, heavy, head, pos, sub;
-  Seg seg;
+  int N, tim = 0;
+  vector<vi>adj;
+  vi par, siz, rt, pos;
+  Node * tree;
 
-  HLD() {}
+  HLD(vector<vi>adj_):N(sz(adj_)), adj(adj_), par(N, - 1),
+    siz(N, 1), rt(N), pos(N), tree(new Node(0, N)) {
+    dfsSz(0);
+    dfsHld(0);}
 
-  HLD(const vvi & adj, const vll & vals = {}, int root = 0) {
-    build(adj, vals, root);}
+  void dfsSz(int v) {
+    for (int & u:adj[v]) {
+      adj[u].erase(find(all(adj[u]), v));
+      par[u] = v;
+      dfsSz(u);
+      siz[v] += siz[u];
+      if (siz[u]>siz[adj[v][0]])swap(u, adj[v][0]);}}
 
-  void build(const vvi & adj, const vll & vals = {},
-    int root = 0) {
-    n = sz(adj);
-    par = heavy = vi(n, - 1);
-    dep = head = pos = sub = vi(n, 0);
-    auto dfs1 = [ & ](auto & self, int u, int p)->int {
-      par[u] = p, sub[u] = 1;
-      int maxS = 0;
-      for (int v:adj[u])
-        if (v != p) {
-          dep[v] = dep[u] + 1;
-          int s = self(self, v, u);
-          sub[u] += s;
-          if (s>maxS)maxS = s, heavy[u] = v;}
-      return sub[u];};
-    dfs1(dfs1, root, - 1);
-    int timer = 0;
-    auto dfs2 = [ & ](auto & self, int u, int top)->void {
-      head[u] = top, pos[u] = timer++;
-      if (heavy[u] != - 1)self(self, heavy[u], top);
-      for (int v:adj[u])
-        if (v != par[u] && v != heavy[u])self(self, v, v);};
-    dfs2(dfs2, root, root);
-    vll base(n, Seg::ID);
-    for (int i = 0; i<sz(vals); ++i)base[pos[i]] = vals[i];
-    seg = Seg(base);}
+  void dfsHld(int v) {
+    pos[v] = tim++;
+    for (int u:adj[v]) {
+      rt[u] = (u == adj[v][0]?rt[v]:u);
+      dfsHld(u);}}
 
-  void upd(int u, ll x) {seg.upd(pos[u], x);}
+  template<class B>
+  void process(int u, int v, B op) {
+    for (;; v = par[rt[v]]) {
+      if (pos[u]>pos[v])swap(u, v);
+      if (rt[u] == rt[v])break;
+      op(pos[rt[v]], pos[v] + 1);}
+    op(pos[u] + VALS_EDGES, pos[v] + 1);}
 
-  int lca(int u, int v)const {
-    while (head[u] != head[v]) {
-      if (dep[head[u]]<dep[head[v]])swap(u, v);
-      u = par[head[u]];}
-    return dep[u]<dep[v]?u:v;}
+  void modifyPath(int u, int v, int val) {
+    process(u, v, [ & ](int l, int r){tree->add(l, r, val);});}
 
-  ll qryPath(int u, int v)const {
-    ll res = Seg::ID;
-    while (head[u] != head[v]) {
-      if (dep[head[u]]<dep[head[v]])swap(u, v);
-      res = Seg::merge(res, seg.qry(pos[head[u]], pos[u] + 1));
-      u = par[head[u]];}
-    if (dep[u]>dep[v])swap(u, v);
-    return Seg::merge(res, seg.qry(pos[u], pos[v] + 1));}
+  int queryPath(int u, int v) {
+    // Modify depending on problem
+    int res = - 1e9;
+    process(u,
+      v, [ & ](int l,
+      int r){res = max(res, tree->query(l, r));});
+    return res;}
 
-  ll qrySub(int u)const {
-    return seg.qry(pos[u], pos[u] + sub[u]);}};
+  int querySubtree(int v) {
+    // modifySubtree is similar
+    return tree->query(pos[v] + VALS_EDGES,
+      pos[v] + siz[v]);}};

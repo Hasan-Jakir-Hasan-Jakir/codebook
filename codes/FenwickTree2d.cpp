@@ -8,7 +8,6 @@
  * Time: $O(\log^2 N)$. (Use persistent segment trees for $O(\log N)$.)
  * Status: stress-tested
  */
-#pragma once
 #include "FenwickTree.h"
 struct FT2 {
   V<vi>ys;

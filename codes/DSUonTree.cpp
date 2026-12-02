@@ -4,7 +4,6 @@
  * subtree queries. Call dfsSz(1, 0) then dsu(1, 0, 0).
  * Time: O(N log N)
  */
-#pragma once
 const int N = 1e5 + 9;
 vi g[N];
 int ans[N], col[N], sub[N], cnt[N];
