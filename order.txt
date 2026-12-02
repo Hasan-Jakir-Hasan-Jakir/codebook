@@ -1,6 +1,6 @@
 # Setup & General
 contest/setup.txt
-#contest/stress.sh
+contest/stress.sh
 contest/troubleshoot.txt
 codes/template.cpp
 codes/FastInput.cpp             template
@@ -17,25 +17,21 @@ codes/FenwickTree.cpp           template
 codes/FenwickTreeRange.cpp      template
 codes/FenwickTree2d.cpp         template
 codes/SegmentTree.cpp           template
-codes/SegmentTreeKACTL.cpp      template
 codes/LazySegmentTree.cpp       template
 codes/persistentSegmentTree.cpp template
+codes/segmentTree2d.cpp         template
 codes/IntervalContainer.cpp     template
 codes/Treap.cpp                 template
 codes/Lichao.cpp                template
 codes/LineContainer.cpp         template
-codes/moAlgo.cpp                template
 codes/MoQueriesKACTL.cpp        template
-codes/MoTree.cpp                template
-codes/MoUpdate.cpp              template
 codes/SubMatrix.cpp             template
 
 # Trees
 codes/BinaryLifting.cpp         template
 codes/LCA.cpp                   template, RMQ
 codes/CompressTree.cpp          template, LCA
-codes/HLD.cpp                   template, LazySegmentTree
-codes/HLD-easy.cpp              template
+codes/HLD.cpp                   template, SegmentTree
 codes/CentroidDecomp.cpp        template
 codes/DSUonTree.cpp             template
 codes/TreeBinarize.cpp          template
@@ -83,6 +79,8 @@ codes/Factor.cpp                template, MillerRabin
 codes/ModLog.cpp                template
 codes/ModSqrt.cpp               template, ModPow
 codes/ModSum.cpp                template
+codes/BigInt.cpp                template, FastFourierTransform
+codes/Fraction.cpp              template, BigInt
 codes/ContinuedFractions.cpp    template
 codes/FracBinarySearch.cpp      template
 codes/multinomial.cpp           template

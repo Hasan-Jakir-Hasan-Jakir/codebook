@@ -1,59 +1,47 @@
-/* Description: Decomposes a tree into vertex disjoint heavy paths and light
- * edges such that the path from any leaf to the root contains at most log(n)
- * light edges. Code does additive modifications and max queries, but can
- * support commutative segtree modifications/queries on paths and subtrees.
- * Takes as input the full adjacency list. VALS\_EDGES being true means that
- * values are stored in the edges, as opposed to the nodes. All values
- * initialized to the segtree default. Root must be 0.
- * Time: O((\log N)^2)
- * Status: stress-tested against old HLD */
-#include "../data-structures/LazySegmentTree.h"
-template<bool VALS_EDGES>
+/* Description: Heavy-Light Decomposition (0-indexed)
+ * Builds on top of segtree<node>. Supports point update and path sum query.
+ * Time: $\mathcal{O}(\log^2 N)$ per query, $\mathcal{O}(\log N)$ per update
+ * Status: Tested */
 struct HLD {
-  int N, tim = 0;
-  vector<vi>adj;
-  vi par, siz, rt, pos;
-  Node * tree;
-  HLD(vector<vi>adj_):N(sz(adj_)), adj(adj_), par(N, - 1),
-    siz(N, 1), rt(N), pos(N), tree(new Node(0, N)) {
-    dfsSz(0);
-    dfsHld(0);
+  int n, timer = 0;
+  V<V<int>>adj;
+  V<int>par, dep, heavy, head, pos;
+  segtree<node>seg;
+  HLD(const V<V<int>> & _adj, const V<ll> & val,
+    int root = 0):n(sz(_adj)), adj(_adj), par(n, - 1),
+    dep(n, 0), heavy(n, - 1), head(n), pos(n) {
+    dfs(root);
+    decompose(root, root);
+    V<node>leaves(n);
+    for (int i = 0; i<n; i++)leaves[pos[i]].sum = val[i];
+    seg.init(leaves);
   }
-  void dfsSz(int v) {
-    for (int & u:adj[v]) {
-      adj[u].erase(find(all(adj[u]), v));
-      par[u] = v;
-      dfsSz(u);
-      siz[v] += siz[u];
-      if (siz[u]>siz[adj[v][0]])swap(u, adj[v][0]);
-  }}
-  void dfsHld(int v) {
-    pos[v] = tim++;
-    for (int u:adj[v]) {
-      rt[u] = (u == adj[v][0]?rt[v]:u);
-      dfsHld(u);
-  }}
-  template<class B>
-  void process(int u, int v, B op) {
-    for (;; v = par[rt[v]]) {
-      if (pos[u]>pos[v])swap(u, v);
-      if (rt[u] == rt[v])break;
-      op(pos[rt[v]], pos[v] + 1);
+  int dfs(int u) {
+    int size = 1, max_sz = 0;
+    for (int v:adj[u]) {
+      if (v == par[u])continue;
+      par[v] = u, dep[v] = dep[u] + 1;
+      int c_sz = dfs(v);
+      size += c_sz;
+      if (c_sz>max_sz)max_sz = c_sz, heavy[u] = v;
     }
-    op(pos[u] + VALS_EDGES, pos[v] + 1);
+    return size;
   }
-  void modifyPath(int u, int v, int val) {
-    process(u, v, [ & ](int l, int r){tree->add(l, r, val);});
+  void decompose(int u, int h) {
+    head[u] = h, pos[u] = timer++;
+    if (heavy[u] != - 1)decompose(heavy[u], h);
+    for (int v:adj[u])
+      if (v != par[u] && v != heavy[u])decompose(v, v);
   }
-  int queryPath(int u, int v) {
-    // Modify depending on problem
-    int res = - 1e9;
-    process(u,
-      v, [ & ](int l,
-      int r){res = max(res, tree->query(l, r));});
+  // Adds x to node u (change to set if needed)
+  void upd(int u, ll x) {seg.upd(pos[u], pos[u], x);}
+  ll query(int u, int v) {
+    ll res = 0;
+    for (; head[u] != head[v]; v = par[head[v]]) {
+      if (dep[head[u]]>dep[head[v]])swap(u, v);
+      res += seg.get(pos[head[v]], pos[v]).sum;
+    }
+    if (dep[u]>dep[v])swap(u, v);
+    res += seg.get(pos[u], pos[v]).sum;
     return res;
-  }
-  int querySubtree(int v) {
-    // modifySubtree is similar
-    return tree->query(pos[v] + VALS_EDGES, pos[v] + siz[v]);
 }};

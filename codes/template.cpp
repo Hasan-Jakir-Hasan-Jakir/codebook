@@ -10,11 +10,11 @@ using vi = vector<int>;
 template<class T>
 using V = vector<T>;
 constexpr int MOD = 1e9 + 7;
-constexpr int nl = '\n';
+constexpr char nl = '\n';
 constexpr int N = 1e6;
 void solve();
-void main() {
-  ios_base::sync_with_stdio.h(false), cin.tie(nullptr);
+int main() {
+  ios_base::sync_with_stdio(false), cin.tie(nullptr);
   int t = 1;
   cin>>t;
   for (int i = 1; i <= t; ++i)solve();
