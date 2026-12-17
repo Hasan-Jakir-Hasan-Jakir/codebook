@@ -7,7 +7,7 @@
 // 1. Load each folder's style/colorer from `styles/<folder>.typ`
 //    (compile error if any folder in order.txt has no style file)
 #let load_folder_style(folder) = {
-  import "styles/" + folder + ".typ" as mod
+  import "../styles/" + folder + ".typ" as mod
   mod.style
 }
 

@@ -39,7 +39,7 @@ def clean_and_compact_header(content: str) -> str:
     return compacted_header + content[block_match.end():]
 
 def main():
-    target_dir = Path("./codes")
+    target_dir = Path(__file__).resolve().parent.parent / "codes"
     
     if not target_dir.exists() or not target_dir.is_dir():
         print(f"Error: Directory '{target_dir}' not found.")
@@ -48,7 +48,7 @@ def main():
     cpp_files = list(target_dir.glob("*.cpp"))
     
     if not cpp_files:
-        print("No .cpp files found in ./codes")
+        print(f"No .cpp files found in {target_dir}")
         return
 
     modified_count = 0

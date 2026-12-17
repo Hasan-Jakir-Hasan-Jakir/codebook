@@ -2,8 +2,8 @@
 import re
 from pathlib import Path
 
-codes_dir = Path("codes")
-out_file = Path("codes_list.txt")
+codes_dir = Path(__file__).resolve().parent.parent / "codes"
+out_file = Path(__file__).resolve().parent / "codes_list.txt"
 
 lines = []
 for f in sorted(codes_dir.glob("*.cpp")):

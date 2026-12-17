@@ -203,7 +203,7 @@
 
     let idx = raw_list.len() + 1
     let id = if idx < 10 { "0" + str(idx) } else { str(idx) }
-    let file_text = read(full_path).trim(at: end)
+    let file_text = read("../" + full_path).trim(at: end)
     let line_cnt = if file_text == "" { 0 } else { file_text.split("\n").len() }
 
     // Exact path & numeric ID mappings (always authoritative)
