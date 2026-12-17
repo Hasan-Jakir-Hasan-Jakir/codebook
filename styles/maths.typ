@@ -189,6 +189,125 @@
   }
 }
 
+#let build_atoms(entry, state, doc) = {
+  let base_title = entry.id + ". " + entry.clean_title
+  let title = if entry.deps.len() > 0 {
+    [#base_title \[#entry.deps.join(", ")\]]
+  } else {
+    [#base_title]
+  }
+
+  let char_w = measure(text(font: doc.mono_fonts, size: 10pt, ligatures: false, "0")).width
+  let fitted_size = 10pt * (doc.col_width / (target_chars * char_w)) * 0.995
+  let math_eq_size = fitted_size / 0.70
+  let math_text_size = fitted_size * 1.25
+  let sub_heading_size = fitted_size * 1.35
+
+  let wrap(content) = {
+    show raw: set text(font: doc.mono_fonts, size: fitted_size, ligatures: false)
+    set text(
+      font: doc.serif_fonts,
+      size: math_text_size,
+      fill: colors.foreground,
+      top-edge: "ascender",
+      bottom-edge: "descender",
+    )
+    show math.equation: set text(
+      font: math_fonts,
+      size: math_eq_size,
+      top-edge: "bounds",
+      bottom-edge: "bounds",
+    )
+    show math.equation.where(block: true): set block(above: 3.5pt, below: 3.5pt)
+    set par(leading: leading, justify: false, linebreaks: "simple")
+    content
+  }
+
+  let atoms = (
+    (
+      kind: "block",
+      body: {
+        show heading.where(level: 1): it => render_heading(entry, it.body, doc)
+        heading(level: 1, title)
+      },
+      measure_body: render_heading(entry, title, doc),
+      above: 3pt,
+      below: 2pt,
+      sticky: true,
+    ),
+  )
+
+  let lines = entry.content.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+  let chunk = ()
+
+  for line in lines {
+    let trimmed = line.trim()
+    if is_section_header(trimmed) {
+      if chunk.len() > 0 {
+        for item in chunk {
+          atoms.push((kind: "block", body: wrap(item), above: 0pt, below: line_gap, sticky: false))
+        }
+        chunk = ()
+      }
+      let sec_title = trimmed.trim("=").trim()
+      atoms.push((
+        kind: "block",
+        body: wrap(block(
+          width: 100%,
+          fill: colors.sub_bg,
+          inset: (x: 2.5pt, y: 1.5pt),
+          above: 0pt,
+          below: 0pt,
+          text(
+            font: doc.serif_fonts,
+            size: sub_heading_size,
+            fill: colors.sub_fg,
+            weight: "bold",
+            sec_title,
+          ),
+        )),
+        above: 3.5pt,
+        below: 2.5pt,
+        sticky: true,
+      ))
+    } else if trimmed == "" {
+      if chunk.len() > 0 {
+        for (i, item) in chunk.enumerate() {
+          let is_last = i == chunk.len() - 1
+          atoms.push((
+            kind: "block",
+            body: wrap(item),
+            above: 0pt,
+            below: if is_last { chunk_gap } else { line_gap },
+            sticky: false,
+          ))
+        }
+        chunk = ()
+      }
+    } else {
+      let rendered = render_line(line)
+      if rendered != none {
+        chunk.push(rendered)
+      }
+    }
+  }
+
+  if chunk.len() > 0 {
+    for (i, item) in chunk.enumerate() {
+      let is_last = i == chunk.len() - 1
+      atoms.push((
+        kind: "block",
+        body: wrap(item),
+        above: 0pt,
+        below: if is_last { chunk_gap } else { line_gap },
+        sticky: false,
+      ))
+    }
+  }
+
+  atoms
+}
+
 #let style = (
   name: "maths",
   default_ext: default_ext,
@@ -197,4 +316,5 @@
   prepare: none,
   render_heading: render_heading,
   render: render,
+  build_atoms: build_atoms,
 )

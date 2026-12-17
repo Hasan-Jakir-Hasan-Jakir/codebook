@@ -211,6 +211,52 @@
   raw(entry.content, lang: detect_lang(entry.clean_title), block: true)
 }
 
+#let build_atoms(entry, state, doc) = {
+  let base_title = entry.id + ". " + entry.clean_title
+  let title = if entry.deps.len() > 0 {
+    [#base_title \[#entry.deps.join(", ")\]]
+  } else {
+    [#base_title]
+  }
+
+  let char_w = measure(text(font: code_mono_fonts, size: 10pt, ligatures: false, "0")).width
+  let fitted_size = 10pt * (doc.col_width / (target_chars * char_w)) * 0.995
+  let code_size = calc.min(max_code_size, fitted_size)
+
+  let atoms = (
+    (
+      kind: "block",
+      body: {
+        show heading.where(level: 1): it => render_heading(entry, it.body, doc)
+        heading(level: 1, title)
+      },
+      measure_body: render_heading(entry, title, doc),
+      above: 2.5pt,
+      below: 1.5pt,
+      sticky: true,
+    ),
+  )
+
+  let norm = entry.content.replace("\r\n", "\n").replace("\r", "\n")
+  if norm != "" {
+    atoms.push((
+      kind: "raw",
+      content: norm,
+      lines: norm.split("\n"),
+      lang: detect_lang(entry.clean_title),
+      theme: theme,
+      tab_size: tab_size,
+      leading: leading,
+      fonts: code_mono_fonts,
+      code_size: code_size,
+      post_process: body => body,
+      above: 1pt,
+      below: 1pt,
+    ))
+  }
+  atoms
+}
+
 #let style = (
   name: "contest",
   default_ext: default_ext,
@@ -220,4 +266,5 @@
   prepare: none,
   render_heading: render_heading,
   render: render,
+  build_atoms: build_atoms,
 )

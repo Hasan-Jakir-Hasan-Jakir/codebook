@@ -417,6 +417,66 @@
   highlight_types(merged_types.keys(), raw(entry.content, lang: lang, block: true))
 }
 
+#let build_atoms(entry, state, doc) = {
+  let base_title = entry.id + ". " + entry.clean_title
+  let title = if entry.deps.len() > 0 {
+    [#base_title \[#entry.deps.join(", ")\]]
+  } else {
+    [#base_title]
+  }
+
+  let merged_types = (:)
+  for t in state.global_type_seed.keys() {
+    merged_types.insert(t, true)
+  }
+  for dep_id in collect_dep_ids(entry.id, state.deps_by_id) {
+    for t in state.types_by_id.at(dep_id, default: ()) {
+      merged_types.insert(t, true)
+    }
+  }
+  for t in extract_tparams(entry.content) {
+    merged_types.insert(t, true)
+  }
+  let type_keys = merged_types.keys()
+
+  let char_w = measure(text(font: code_mono_fonts, size: 10pt, ligatures: false, "0")).width
+  let fitted_size = 10pt * (doc.col_width / (target_chars * char_w)) * 0.995
+  let code_size = calc.min(max_code_size, fitted_size)
+
+  let atoms = (
+    (
+      kind: "block",
+      body: {
+        show heading.where(level: 1): it => render_heading(entry, it.body, doc)
+        heading(level: 1, title)
+      },
+      measure_body: render_heading(entry, title, doc),
+      above: 2.5pt,
+      below: 1.5pt,
+      sticky: true,
+    ),
+  )
+
+  let norm = entry.content.replace("\r\n", "\n").replace("\r", "\n")
+  if norm != "" {
+    atoms.push((
+      kind: "raw",
+      content: norm,
+      lines: norm.split("\n"),
+      lang: lang,
+      theme: theme,
+      tab_size: tab_size,
+      leading: leading,
+      fonts: code_mono_fonts,
+      code_size: code_size,
+      post_process: body => highlight_types(type_keys, body),
+      above: 1pt,
+      below: 1pt,
+    ))
+  }
+  atoms
+}
+
 #let style = (
   name: "codes",
   default_ext: default_ext,
@@ -426,4 +486,5 @@
   prepare: prepare,
   render_heading: render_heading,
   render: render,
+  build_atoms: build_atoms,
 )
