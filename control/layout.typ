@@ -1,4 +1,4 @@
-// Global PDF structure, page geometry, entry parsing, TOC, and line-level 4-column packer
+// Global PDF structure, page geometry, entry parsing, TOC, and line-level 3-column packer
 
 // Standard CP monospace fonts matching the reference image
 #let mono_fonts = (
@@ -11,26 +11,18 @@
 // Standard KACTL serif font for headers/titles
 #let serif_fonts = ("Linux Libertine O", "Times New Roman")
 
-// Clean sans-serif stack for corner identity block and page numbers
+// Clean sans-serif stack for header team name and page numbers
 #let sans_fonts = ("DejaVu Sans", "Liberation Sans", "Noto Sans")
 
-// Page geometry for dense 4-column A4 Landscape (297mm x 210mm)
+// Page geometry for dense 3-column A4 Portrait (210mm x 297mm)
+#let num_cols = 3
 #let margin_x = 4.5mm
-#let margin_top = 9.0mm
+#let margin_top = 22.0mm          // Clears a top-left diagonal staple + full-width header bar
 #let margin_bottom = 4.5mm
 #let col_gutter = 2.4mm
-#let col_width = (297mm - 2 * margin_x - 3 * col_gutter) / 4
-#let col_h = 210mm - margin_top - margin_bottom
-
-// Top-left single-sided staple clearance & Nested Corner Title Block (Arrangement 2)
-#let staple_h = 14mm              // Total vertical drop at top of Column 1 on every page
-#let staple_left_clear = 13mm     // Blank left staple zone (4.5mm margin + 13mm = 17.5mm from paper edge)
-#let logo_size = 10.5mm           // Circular MBSTU crest diameter anchored flush-right in Col 1
-#let corner_gap = 1.8mm           // Breathing space between title block's bottom rule and Col 1 code
+#let col_width = (210mm - 2 * margin_x - (num_cols - 1) * col_gutter) / num_cols
+#let col_h = 297mm - margin_top - margin_bottom
 #let col_safety = 0.5pt           // Sub-pixel rounding guard so grids never spill onto blank pages
-
-// Top-right header hairline width (3*col_width + 2*col_gutter = Cols 2–4; set to `col_width` for Col 4 only)
-#let header_rule_w = 3 * col_width + 2 * col_gutter
 
 #let make_doc(team_name) = (
   team_name: team_name,
@@ -38,41 +30,6 @@
   serif_fonts: serif_fonts,
   col_width: col_width,
 )
-
-// Helper: self-contained Column 1 Nested Corner Title Block (Staple -> Text -> Logo)
-// Helper: self-contained Column 1 Nested Corner Title Block (Staple -> Text -> Logo)
-#let render_corner_title(team_name, university, logo_path) = {
-  block(
-    width: col_width,
-    height: staple_h - corner_gap,
-    stroke: (bottom: 0.6pt + black),
-    inset: (bottom: 1.0mm),
-    above: 0pt,
-    below: 0pt,
-  )[
-    #set text(font: sans_fonts, fill: black)
-    #grid(
-      columns: (staple_left_clear, 1fr, logo_size),
-      rows: (1fr,),
-      column-gutter: (0pt, 2mm),
-      align: (left, left + horizon, right + horizon),
-      [],
-      stack(
-        dir: ttb,
-        spacing: 5.5pt,
-        text(size: 8.5pt, weight: "bold", team_name),
-        {
-          set text(size: 5.5pt, weight: "regular", fill: luma(60))
-          set par(leading: 1.6pt, justify: false)
-          university
-        },
-      ),
-      if logo_path != none {
-        image(logo_path, width: logo_size, height: logo_size, fit: "contain")
-      },
-    )
-  ]
-}
 
 // Helper: measure content strictly constrained to one column width
 #let measure_col_box(content) = {
@@ -152,7 +109,7 @@
   total
 }
 
-// Helper: build TOC atom(s), splitting into multiple column-sized tables if TOC exceeds Column 1
+// Helper: build TOC atom(s), splitting into multiple column-sized tables if TOC exceeds one column
 #let make_toc_table(chunk_items) = {
   let half = int(calc.ceil(chunk_items.len() / 2))
   let left_items = chunk_items.slice(0, half)
@@ -201,9 +158,8 @@
 
   let atoms = ()
   let idx = 0
-  let chunk_idx = 0
+  let limit = col_h - col_safety
   while idx < items.len() {
-    let limit = if chunk_idx == 0 { col_h - staple_h - col_safety } else { col_h - col_safety }
     let full_tbl = make_toc_table(items.slice(idx))
     if measure_col_box(full_tbl) <= limit {
       atoms.push((kind: "block", body: full_tbl, above: 0pt, below: 2pt, sticky: false))
@@ -226,7 +182,6 @@
     }
     atoms.push((kind: "block", body: make_toc_table(items.slice(idx, best)), above: 0pt, below: 2pt, sticky: false))
     idx = best
-    chunk_idx += 1
   }
   atoms
 }
@@ -271,7 +226,7 @@
   ()
 }
 
-// Pack all atoms into 4-column pages where Column 1 on every page starts `staple_h` lower
+// Pack all atoms into 3 equal-height columns per page
 #let pack_and_render(packets) = context {
   let atoms = ()
   for pkt in packets {
@@ -297,12 +252,7 @@
     }
   }
 
-  let col_limit(cidx) = if calc.rem(cidx, 4) == 0 {
-    col_h - staple_h - col_safety
-  } else {
-    col_h - col_safety
-  }
-
+  let limit = col_h - col_safety
   let all_cols = ()
   let cur_col = ()
   let used_h = 0pt
@@ -327,7 +277,6 @@
           }
         }
 
-        let limit = col_limit(all_cols.len())
         let gap = if cur_col.len() == 0 { 0pt } else { calc.max(prev_below, a_above) }
         let avail = limit - used_h - gap
 
@@ -407,7 +356,6 @@
     } else {
       let mbody = atom.at("measure_body", default: atom.body)
       let h = measure_col_box(mbody)
-      let limit = col_limit(all_cols.len())
       let gap = if cur_col.len() == 0 { 0pt } else { calc.max(prev_below, a_above) }
       let needed = if atom.at("sticky", default: false) {
         min_group_height(atoms, i)
@@ -433,63 +381,57 @@
     all_cols.push(cur_col)
   }
 
-  let total_pages = int(calc.ceil(all_cols.len() / 4))
+  let total_pages = int(calc.ceil(all_cols.len() / num_cols))
   for p in range(total_pages) {
     if p > 0 {
       pagebreak(weak: true)
     }
-    let c0 = if p * 4 < all_cols.len() { all_cols.at(p * 4) } else { () }
-    let c1 = if p * 4 + 1 < all_cols.len() { all_cols.at(p * 4 + 1) } else { () }
-    let c2 = if p * 4 + 2 < all_cols.len() { all_cols.at(p * 4 + 2) } else { () }
-    let c3 = if p * 4 + 3 < all_cols.len() { all_cols.at(p * 4 + 3) } else { () }
+    let c0 = if p * num_cols < all_cols.len() { all_cols.at(p * num_cols) } else { () }
+    let c1 = if p * num_cols + 1 < all_cols.len() { all_cols.at(p * num_cols + 1) } else { () }
+    let c2 = if p * num_cols + 2 < all_cols.len() { all_cols.at(p * num_cols + 2) } else { () }
 
     grid(
-      columns: (col_width, col_width, col_width, col_width),
+      columns: (col_width,) * num_cols,
       column-gutter: col_gutter,
       align: top + left,
-      pad(top: staple_h, render_column(c0)),
+      render_column(c0),
       render_column(c1),
       render_column(c2),
-      render_column(c3),
     )
   }
 }
 
-// 1. Landscape A4, 4 manually packed columns (Col 1 shorter by staple_h), corner title & dividers
-#let apply(team_name: "", university: [], logo_path: none, body) = {
+// 1. Portrait A4, 3 manually packed equal-height columns, symmetric header & dividers
+#let apply(team_name: "", body) = {
   set page(
     paper: "a4",
-    flipped: true,
+    flipped: false,
     columns: 1,
     margin: (top: margin_top, bottom: margin_bottom, x: margin_x),
-    header-ascent: 1.2mm,
+    header-ascent: 1.5mm,
     header: context {
-      set text(font: sans_fonts, size: 8pt, weight: "bold", fill: black)
+      set text(font: sans_fonts, size: 8.5pt, weight: "bold", fill: black)
       let page_num = counter(page).display("1")
 
       align(
-        right + bottom,
+        bottom,
         block(
-          width: header_rule_w,
+          width: 100%,
           stroke: (bottom: 0.45pt + luma(130)),
-          inset: (bottom: 1.2pt),
-          align(right, page_num),
+          inset: (bottom: 1.5pt),
+          grid(
+            columns: (1fr, auto),
+            align: (left + bottom, right + bottom),
+            team_name,
+            page_num,
+          ),
         ),
       )
     },
     background: {
-      // Nested Corner Title Block in Column 1's top drop zone
-      place(
-        top + left,
-        dx: margin_x,
-        dy: margin_top,
-        render_corner_title(team_name, university, logo_path),
-      )
-
       // Static vertical column dividers
       let x1 = margin_x + col_width + col_gutter / 2
       let x2 = margin_x + 2 * col_width + 3 * col_gutter / 2
-      let x3 = margin_x + 3 * col_width + 5 * col_gutter / 2
 
       place(
         top + left,
@@ -500,12 +442,6 @@
       place(
         top + left,
         dx: x2,
-        dy: margin_top,
-        line(angle: 90deg, length: col_h, stroke: 0.5pt + luma(150)),
-      )
-      place(
-        top + left,
-        dx: x3,
         dy: margin_top,
         line(angle: 90deg, length: col_h, stroke: 0.5pt + luma(150)),
       )
@@ -701,7 +637,7 @@
   states
 }
 
-// 5 & 6. Hand TOC and section definitions to `apply`'s unified 4-column packer
+// 5 & 6. Hand TOC and section definitions to `apply`'s unified 3-column packer
 #let render_toc(entries, folders) = {
   metadata((_trd_kind: "toc", entries: entries, folders: folders))
 }
