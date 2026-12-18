@@ -15,9 +15,10 @@ inline char gc() {
   return buf[bc++];
 }
 int readInt() {
-  int a, c;
-  while ((a = gc())<40);
-  if (a == '-')return - readInt();
-  while ((c = gc()) >= 48)a = a * 10 + c - 480;
-  return a - 48;
+  unsigned a = 0;
+  int c, s = 0;
+  while ((c = gc()) < 40);
+  if (c == '-') s = 1, c = gc();
+  do a = a * 10 + (c - '0'); while ((c = gc()) >= '0');
+  return s ? -a : a;
 }

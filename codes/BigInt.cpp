@@ -212,7 +212,6 @@ pair<bigInt,
   bigInt q, r;
   q.d.resize(sz(x.d));
   for (int i = sz(x.d) - 1; i >= 0; i--) {
-    r = r.shift(1);
     r.d.insert(r.d.begin(), x.d[i]);
     r.trim();
     int s1 = sz(r.d) <= sz(y.d)?0:r.d[sz(y.d)];
@@ -274,10 +273,10 @@ pair<bigInt,
   int norm = bigInt::BASE / (y.d.back() + 1);
   x = mul_int(x, norm);
   y = mul_int(y, norm);
-  int n = sz(x.d), m = sz(y.d);
+  int n = sz(x.d), m = sz(y.d), s = 0;
   if (n>2 * m) {
     // Pad divisor by shifting to reduce to n <= 2m
-    int s = n - 2 * m;
+    s = n - 2 * m;
     x = x.shift(s);
     y = y.shift(s);
     n += s;
@@ -291,6 +290,7 @@ pair<bigInt,
   while (cmp(r, y) >= 0)q = add(q, bigInt(1)), r = sub(r, y);
   q.sign = a.sign * b.sign;
   q.trim();
+  if (s > 0) r = r.high(s);
   // Un-normalize remainder
   bigInt rem;
   rem.sign = a.sign;

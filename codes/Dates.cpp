@@ -5,7 +5,7 @@ int date_to_int(int y, int m, int d) {
     (153 * m - 457) / 5 + d - 306;
 }
 void int_to_date(int z, int & y, int & m, int & d) {
-  z += 306;
+  z += 1721425;
   int a = z + 68569;
   int b = 4 * a / 146097;
   a = a - (146097 * b + 3) / 4;

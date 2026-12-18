@@ -60,10 +60,8 @@ struct voronoi_graph {
       }else if (i == 0 ||
         delaunay_edges[i - 1].first !=
         delaunay_edges[i].first) {
-        bool out = (a - c).dot(b - c)<0;
-        auto dir =
-          ((promote(a + b) / 2.0) - get_vertex(x)) * (out?
-          - 1.0:1.0);
+        auto dir = promote(b - a).perp();
+        if (dir.dot(promote(c - a)) > 0) dir = dir * -1.0;
         adj[x].emplace_back(delaunay_edges[i].first, - 1,
           dir * BIG);
   }}}

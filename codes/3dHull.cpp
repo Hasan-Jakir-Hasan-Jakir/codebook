@@ -19,7 +19,7 @@ vector<F>hull3d(const vector<P3> & A) {
   vector<F>FS;
   auto mf = [ & ](int i, int j, int k, int l) {
     P3 q = (A[j] - A[i]).cross((A[k] - A[i]));
-    if (q.dot(A[l])>q.dot(A[i]))q = q * - 1;
+    if (q.dot(A[l] - A[i]) > 0) q = q * - 1;
     F f{q, i, j, k};
     E(a, b).ins(k);
     E(a, c).ins(j);
@@ -31,7 +31,7 @@ vector<F>hull3d(const vector<P3> & A) {
   rep(i, 4, sz(A)) {
     rep(j, 0, sz(FS)) {
       F f = FS[j];
-      if (f.q.dot(A[i])>f.q.dot(A[f.a])) {
+      if (f.q.dot(A[i] - A[f.a]) > 0) {
         E(a, b).rem(f.c);
         E(a, c).rem(f.b);
         E(b, c).rem(f.a);
@@ -46,10 +46,11 @@ vector<F>hull3d(const vector<P3> & A) {
       C(a, c, b);
       C(b, c, a);
   }}
+#undef E
+#undef C
   for (F & it:FS)
     if ((A[it.b] - A[it.a]).cross(A[it.c] -
       A[it.a]).dot(it.q) <= 0)
       swap(it.c, it.b);
   return FS;
 }
-;

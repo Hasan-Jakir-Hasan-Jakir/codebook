@@ -20,8 +20,8 @@ vector<P>minkowski(vector<P>p, vector<P>q) {
   while (i<sz(p) - 2 || j<sz(q) - 2) {
     result.push_back(p[i] + q[j]);
     auto c = (p[i + 1] - p[i]).cross(q[j + 1] - q[j]);
-    if (c >= 0 && i<sz(q) - 2)++i;
-    if (c <= 0 && j<sz(p) - 2)++j;
+    if (c >= 0 && i<sz(p) - 2)++i;
+    if (c <= 0 && j<sz(q) - 2)++j;
   }
   return result;
 }

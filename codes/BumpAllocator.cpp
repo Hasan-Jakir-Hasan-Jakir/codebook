@@ -2,10 +2,13 @@
  * "new X" otherwise has an overhead of something like 0.05us + 16 bytes per allocation.
  * Status: tested */
 // Either globally or in a single class:
-static char buf[450<<20];
+#include <cassert>
+#include <cstddef>
+alignas(max_align_t) static char buf[450<<20];
 void * operator new(size_t s) {
   static size_t i = sizeof buf;
-  assert(s<i);
-  return(void *) & buf[i -= s];
+  assert(s <= i);
+  return &buf[i = (i - s) & ~15];
 }
-void operator delete(void *) {}
+void operator delete(void *) noexcept {}
+void operator delete(void *, size_t) noexcept {}

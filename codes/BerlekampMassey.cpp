@@ -9,6 +9,7 @@
 #include "../number-theory/ModPow.h"
 vector<ll>berlekampMassey(vector<ll>s) {
   int n = sz(s), L = 0, m = 0;
+  if (!n) return {};
   vector<ll>C(n), B(n), T;
   C[0] = B[0] = 1;
   ll b = 1;

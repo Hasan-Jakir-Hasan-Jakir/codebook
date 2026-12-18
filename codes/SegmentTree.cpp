@@ -69,8 +69,7 @@ Consider using V<node> leaves to build
 order in ...v must be same as node.upd() fn */
 struct node {
   ll sum = 0, lazy = 0;
-  node() {}
-  // write full constructor
+  node(ll s = 0, ll l = 0) : sum(s), lazy(l) {}
   node operator + (const node & obj) {
     return{sum + obj.sum, 0};
   }

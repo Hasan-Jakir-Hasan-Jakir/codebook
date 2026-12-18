@@ -11,14 +11,14 @@ struct Aho_Corasick {
     bool end_flag;
     int par, pch, to[A], link, jump[A];
     Node() {
-      par = link = end_flag = 0;
+      par = pch = link = end_flag = 0;
       memset(to, 0, sizeof to);
       memset(jump, 0, sizeof jump);
   }};
-  Node t[L];
+  Node t[L + 1];
   int at;
   Aho_Corasick() {at = 0;}
-  void insert(string & s) {
+  void insert(const string & s) {
     int u = 0;
     for (auto ch:s) {
       int & v = t[u].to[ch - '0'];
@@ -35,7 +35,7 @@ struct Aho_Corasick {
       for (int ch = 0; ch<A; ++ch) {
         int v = t[u].to[ch];
         if (v) {
-          t[v].link = t[w].jump[ch];
+          t[v].link = u ? t[w].jump[ch] : 0;
           q.push(v);
         }
         t[u].jump[ch] = v?v:t[w].jump[ch];

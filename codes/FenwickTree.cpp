@@ -17,7 +17,7 @@ struct FT {
   int lower_bound(ll sum) {
     if (sum <= 0)return - 1;
     int pos = 0;
-    for (int pw = 1<<__lg(n); pw; pw >>= 1)
+    for (int pw = n ? 1<<__lg(n) : 0; pw; pw >>= 1)
       if (pos + pw <= n && s[pos + pw - 1]<sum)
         pos += pw, sum -= s[pos - 1];
     return pos;

@@ -13,7 +13,7 @@ void sieve(int n) {
       func[i] = 1;
       cnt[i] = 1;
     }
-    for (int j = 0; j<prime.size() && i * prime[j]<n; ++j) {
+    for (int j = 0; j<(int)prime.size() && 1LL * i * prime[j]<n; ++j) {
       isc[i * prime[j]] = true;
       if (i % prime[j] == 0) {
         func[i * prime[j]] = func[i] / cnt[i] * (cnt[i] + 1);

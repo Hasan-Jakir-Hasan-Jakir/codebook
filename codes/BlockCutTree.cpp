@@ -37,6 +37,6 @@ void buildTree() {
       }else id[u] = x;
 }}
 int main() {
-  for (int i = 1; i <= n; ++i)if (!in[i])dfs(i);
+  for (int i = 1; i <= n; ++i)if (!in[i])ptr = 0, dfs(i);
   buildTree();
 }

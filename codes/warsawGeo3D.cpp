@@ -127,7 +127,7 @@ struct P3 {
     LD a = Norm();
     LD b = p.Norm();
     LD c = Dis(p);
-    return acos((a * a + b * b - c * c) / (2 * a * b));
+    return acos(max(LD(-1), min(LD(1), (a * a + b * b - c * c) / (2 * a * b))));
   }
   LD Angle(P3 p, P3 q) {return p.Angle(q);}
   P3 CrossProd(P3 p) {
@@ -290,8 +290,9 @@ vector<P3>InterLineLine(Line3 k, Line3 l) {
 }
 LD DisLineLine(Line3 l, Line3 k) {
   // ok
+  if ((l[1] - l[0]).CrossProd(k[1] - k[0]).IsZero())
+    return DisPtLine3(k[0], l);
   Plane together{l[0], l[1], l[0] + k[1] - k[0]};
-  // parallel FIXME
   Line3 proj = ProjLineToPlane(k, together);
   P3 inter = (InterLineLine(l, proj))[0];
   P3 on_k_inter = k[0] + inter - proj[0];
@@ -340,8 +341,8 @@ struct PointS {
   PointS(P3 p) {
     p.NormalizeSelf();
     lat = asin(p.z);
-    lon = acos(p.y / cos(lat));
-}};
+    lon = atan2(p.y, p.x);
+  }};
 LD DistS(P3 a, P3 b) {
   return atan2l(b.CrossProd(a).Norm(), a.DotProd(b));
 }
@@ -378,7 +379,8 @@ LD SphAngle(P3 A, P3 B, P3 C) {
   LD a = B.DotProd(C);
   LD b = C.DotProd(A);
   LD c = A.DotProd(B);
-  return acos((b - a * c) / sqrt((1 - Sq(a)) * (1 - Sq(c))));
+  LD cosA = (a - b * c) / sqrt((1 - Sq(b)) * (1 - Sq(c)));
+  return acos(max(LD(-1), min(LD(1), cosA)));
 }
 LD TriangleArea(P3 A, P3 B, P3 C) {
   // no two poins opposite

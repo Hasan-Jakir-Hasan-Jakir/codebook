@@ -9,6 +9,7 @@ double circlePoly(P c, double r, vector<P>ps) {
   auto tri = [ & ](P p, P q) {
     auto r2 = r * r / 2;
     P d = q - p;
+    if (d.dist2() == 0) return 0;
     auto a = d.dot(p) / d.dist2(),
       b = (p.dist2() - r * r) / d.dist2();
     auto det = a * a - b;

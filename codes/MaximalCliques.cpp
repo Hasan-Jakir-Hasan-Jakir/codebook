@@ -12,6 +12,7 @@ typedef bitset<128>B;
 template<class F>
 void cliques(vector<B> & eds, F f, B P = ~B(), B X = {},
   B R = {}) {
+  if (eds.empty()) return f(R);
   if (!P.any()) {
     if (!X.any())f(R);
     return;

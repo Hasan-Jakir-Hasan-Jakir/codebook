@@ -14,6 +14,7 @@ struct Maxclique {
   vector<vi>C;
   vi qmax, q, S, old;
   void init(vv & r) {
+    if (r.empty()) return;
     for (auto & v:r)v.d = 0;
     for (auto & v:r)
       for (auto j:r)v.d += e[v.i][j.i];
@@ -51,6 +52,7 @@ struct Maxclique {
       q.pop_back(), R.pop_back();
   }}
   vi maxClique() {
+    if (V.empty()) return {};
     init(V), expand(V);
     return qmax;
   }

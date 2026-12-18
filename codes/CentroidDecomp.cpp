@@ -5,7 +5,7 @@
  * Time: O(N \lg N)
  * Status: tested */
 // H = __lg(N), reset: cth, ctp, dist
-int sub[N], cth[N], ctp[N], dist[N][H + 1];
+int sub[N], cth[N], ctp[N], dist[N][H + 2];
 void dfs_siz(int u, int f) {
   sub[u] = 1;
   for (int v:g[u])
