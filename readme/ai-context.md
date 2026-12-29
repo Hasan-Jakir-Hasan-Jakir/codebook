@@ -11,8 +11,6 @@ It compiles C++ templates, contest scripts, math sheets, and CP playbooks into a
 ## 2. Build & Common Commands
 - **Compile PDF**: `typst compile --root . control/main.typ control/main.pdf`.
 - **Format C++ + Compile**: `./control/format_all.sh` (runs `~/.vscode/extensions/local.trd-cpp-formatter-1.0.2/formatter.js` then compiles `control/main.pdf`).
-- **Strip KACTL header metadata** (`Author`/`Date`/`Source`/`License` in `codes/*.cpp`): `python3 control/clean_headers.py`.
-- **Run overnight verification**: `python3 scripts/overnight_verify.py` (resumable via `verification_progress.jsonl`).
 
 ## 3. Architecture & File Map
 - `control/main.typ`: Entry point. Stores team metadata, renders cover page (`control/page.typ` + `/assets/Logo_Of_MBSTU.png`), loads `styles/<folder>.typ` dynamically for each folder in `control/order.txt`, applies `control/layout.typ`, renders TOC + sections.
@@ -31,11 +29,8 @@ It compiles C++ templates, contest scripts, math sheets, and CP playbooks into a
   - `contest/`: `setup.txt`, `stress.sh`, `troubleshoot.txt`.
   - `maths/`: `.txt` formula sheets (`constants`, `OEISTables`, `numberTheory`, `combinatorics`, `geo2D3D`, `calculusSeries`).
   - `documents/`: `.txt` playbooks (`flowGraphReductions`, `gameTheory`, `CPFacts`).
-- Verification pipeline:
-  - `.agents/agents/icpc-verifier.md`: Subagent spec (compiles C++ with `-std=c++20 -O2 -Wall -Wextra -fsanitize=address,undefined`, ≥1,000 randomized + edge-case brute-force tests, or Python/`sympy` math checks, in `/tmp/icpc_test/<name>`).
-  - `scripts/verify_codebook.py`: Parallel workflow runner (up to 5 workers).
-  - `scripts/overnight_verify.py`: Sequential `agy` CLI runner with 15-min quota backoff.
-  - `VERIFICATION_REPORT.md` & `verification_progress.jsonl`: Latest completed run audited **197 files** (`177 PASS`, `20 FIXED`, `0 NEEDS_HUMAN_REVIEW`).
+- Verification:
+  - `.agents/agents/icpc-verifier.md`: Subagent spec for auditing individual files (compiles C++ with `-std=c++20 -O2 -Wall -Wextra -fsanitize=address,undefined`, ≥1,000 randomized + edge-case brute-force tests, or Python/`sympy` math checks, in `/tmp/icpc_test/<name>`). All 197 topic files were previously audited (`177 PASS`, `20 FIXED`, `0 NEEDS_HUMAN_REVIEW`).
 
 ## 4. Key Invariants & Gotchas
 1. **Must compile from repo root**: `typst compile --root . control/main.typ control/main.pdf` (paths like `/assets/Logo_Of_MBSTU.png` and `../<folder>/<file>` depend on `--root .`).

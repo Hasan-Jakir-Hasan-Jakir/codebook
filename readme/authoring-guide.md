@@ -35,7 +35,7 @@ This guide covers how to add, edit, format, and organize content across all four
   - Standard STL types (`vector`, `pair`, `set`, `map`, `bitset`, `mt19937`, `__int128`, etc.)
   - `struct` / `class` / `enum` / `union` names, `using Alias = ...`, `typedef ...`, `#define` type aliases, and template type parameters (`typename T` / `class T`).
   - Avoid naming variables/fields identically to custom or STL type names if you want clean color distinction.
-- **Header comments**: Keep block headers compact; run `control/clean_headers.py` to strip `Author:`, `Date:`, `Source:`, and `License:` lines from leading `/* ... */` blocks.
+- **Header comments**: Keep block headers compact (`/* ... */`) without verbose `Author:`/`Date:`/`Source:`/`License:` metadata lines.
 
 ---
 
@@ -80,9 +80,8 @@ Rendered verbatim by [`styles/contest.typ`](../styles/contest.typ) using the 63-
 
 ---
 
-## 6. Maintenance Scripts (`control/`)
+## 6. Build & Formatting Script (`control/`)
 
 | Script | What It Does |
 | :--- | :--- |
 | [`control/format_all.sh`](../control/format_all.sh) | Runs `~/.vscode/extensions/local.trd-cpp-formatter-1.0.2/formatter.js` from repo root, then compiles `control/main.typ` → `control/main.pdf`. |
-| [`control/clean_headers.py`](../control/clean_headers.py) | Strips `Author:`, `Date:`, `Source:`, and `License:` lines from leading block comments in `codes/*.cpp` and compacts them to `/* ... */`. |
