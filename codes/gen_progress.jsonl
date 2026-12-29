@@ -1,0 +1,19 @@
+{"file": "DynamicConnectivity.cpp", "status": "PASS", "lines": 63, "tokens": 68714, "seconds": 182.3, "error": ""}
+{"file": "DisjointSparseTable.cpp", "status": "PASS", "lines": 35, "tokens": 84292, "seconds": 210.4, "error": ""}
+{"file": "SlidingWindow.cpp", "status": "PASS", "lines": 68, "tokens": 86229, "seconds": 204.2, "error": ""}
+{"file": "ZKWSegmentTree.cpp", "status": "PASS", "lines": 75, "tokens": 71746, "seconds": 169.6, "error": ""}
+{"file": "BinaryTrie.cpp", "status": "PASS", "lines": 75, "tokens": 81757, "seconds": 188.0, "error": ""}
+{"file": "EulerTour.cpp", "status": "PASS", "lines": 42, "tokens": 69803, "seconds": 161.5, "error": ""}
+{"file": "TreeRerootIso.cpp", "status": "PASS", "lines": 93, "tokens": 93457, "seconds": 280.8, "error": ""}
+{"file": "Dijkstra01BFS.cpp", "status": "PASS", "lines": 58, "tokens": 67664, "seconds": 155.6, "error": ""}
+{"file": "BipartiteCycles.cpp", "status": "PASS", "lines": 74, "tokens": 74168, "seconds": 179.8, "error": ""}
+{"file": "FunctionalGraph.cpp", "status": "PASS", "lines": 70, "tokens": 67258, "seconds": 169.2, "error": ""}
+{"file": "MSTKruskalRT.cpp", "status": "PASS", "lines": 75, "tokens": 84577, "seconds": 234.6, "error": ""}
+{"file": "MobiusSieve.cpp", "status": "PASS", "lines": 68, "tokens": 64998, "seconds": 171.4, "error": ""}
+{"file": "Combinatorics.cpp", "status": "PASS", "lines": 57, "tokens": 80383, "seconds": 196.1, "error": ""}
+{"file": "BitmaskSOSDP.cpp", "status": "PASS", "lines": 53, "tokens": 78877, "seconds": 195.4, "error": ""}
+{"file": "DigitProfileDP.cpp", "status": "PASS", "lines": 75, "tokens": 119447, "seconds": 287.0, "error": ""}
+{"file": "AliensSlopeTrick.cpp", "status": "PASS", "lines": 70, "tokens": 121874, "seconds": 338.1, "error": ""}
+{"file": "SpragueGrundy.cpp", "status": "FAIL", "lines": 0, "tokens": 70205, "seconds": 156.2, "error": "agy rc=3: AGY_ERROR: {\"short_error\":\"RESOURCE_EXHAUSTED (code 429): Resource has been exhausted (e.g. check quota).\",\"status\":\"RESOURCE_EXHAUSTED\",\"er"}
+{"file": "Trie.cpp", "status": "FAIL", "lines": 0, "tokens": 0, "seconds": 8.3, "error": "agy rc=3: AGY_ERROR: {\"short_error\":\"RESOURCE_EXHAUSTED (code 429): Resource has been exhausted (e.g. check quota).\",\"status\":\"RESOURCE_EXHAUSTED\",\"er"}
+{"file": "Geo3D.cpp", "status": "FAIL", "lines": 0, "tokens": 0, "seconds": 8.6, "error": "agy rc=3: AGY_ERROR: {\"short_error\":\"RESOURCE_EXHAUSTED (code 429): Resource has been exhausted (e.g. check quota).\",\"status\":\"RESOURCE_EXHAUSTED\",\"er"}

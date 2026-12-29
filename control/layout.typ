@@ -136,7 +136,7 @@
     let toc_fg = style.at("colors", default: (:)).at("toc_fg", default: black)
     // Use "00" on pass 1 so page-number width stays stable and converges in 2 passes
     let page_num = if i < headings.len() {
-      str(headings.at(i).location().page())
+      str(counter(page).at(headings.at(i).location()).first())
     } else {
       "00"
     }
@@ -402,7 +402,7 @@
 }
 
 // 1. Portrait A4, 3 manually packed equal-height columns, symmetric header & dividers
-#let apply(team_name: "", body) = {
+#let apply(team_name: "", reset_page_num: false, body) = {
   set page(
     paper: "a4",
     flipped: false,
@@ -447,6 +447,10 @@
       )
     },
   )
+
+  if reset_page_num {
+    counter(page).update(1)
+  }
 
   set text(
     font: serif_fonts,
