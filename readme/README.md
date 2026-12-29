@@ -2,9 +2,9 @@
 
 A **Typst-based ICPC Team Reference Document (TRD)** generator for team **MBSTU_Vangachora** (*Mawlana Bhashani Science and Technology University*). It compiles curated C++ templates, contest-day scripts, math reference sheets, and CP playbooks into a print-ready **portrait A4, 3-column PDF** with a cover page, hyperlinked Table of Contents, and custom print syntax/type highlighting.
 
-> **Passing this around?**
-> - For a **single self-contained brief** (ideal for pasting into an AI prompt or sharing as one file), use [`ai-context.md`](./ai-context.md).
-> - For structured human reading, start here and follow the topic guides below.
+> **Where to start?**
+> - **Human / Teammate**: Start with [`human-guide.md`](./human-guide.md) for a plain-English, task-by-task walkthrough.
+> - **AI / Single-File Handoff**: Use [`ai-context.md`](./ai-context.md) for a compact, self-contained brief you can paste into any prompt.
 
 ---
 
@@ -12,10 +12,11 @@ A **Typst-based ICPC Team Reference Document (TRD)** generator for team **MBSTU_
 
 | File | Purpose |
 | :--- | :--- |
+| [`human-guide.md`](./human-guide.md) | Plain-English guide for teammates: everyday "How do I…?" tasks, copy-paste examples, and troubleshooting. |
 | [`README.md`](./README.md) | Project overview, directory map, quick-start commands, and high-level pipeline. |
 | [`ai-context.md`](./ai-context.md) | Compact, standalone single-file brief containing the full mental model, invariants, and file paths. |
 | [`architecture.md`](./architecture.md) | Deep dive into `main.typ`, `page.typ`, `layout.typ` (3-column atom packer), and `styles/*.typ`. |
-| [`authoring-guide.md`](./authoring-guide.md) | How to edit `order.txt`, format C++ / maths / documents / contest entries, and run maintenance scripts. |
+| [`authoring-guide.md`](./authoring-guide.md) | Detailed syntax reference for `order.txt`, C++ / maths / documents / contest entries, and `format_all.sh`. |
 | [`verification.md`](./verification.md) | `icpc-verifier` subagent spec, past audit summary, and `contest/` utilities. |
 
 ---
